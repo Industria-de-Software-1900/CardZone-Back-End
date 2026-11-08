@@ -1,11 +1,14 @@
 {
   "version": 2,
-  "dgSpecHash": "C25Cs5TzKyAWYw0ZkhHEpzoIDS2nVkG7q00xVxhZw+jHmkL5734wyto0IfZ0Fy06vZnVEBYP9T7ercAnA4LRQA==",
+  "dgSpecHash": "vZwq/cL7WrCUOWDwYgGJu7+AVj/qmwMPuwEyiwOUj8lWVXsrU8DxGtopKoqK/F5f5hFAMvfMvG/7Pfv9yHSzDQ==",
   "success": true,
   "projectFilePath": "/home/edgar/Escritorio/CARDZONE/CardZone-Back-End/API/API.csproj",
   "expectedPackageFiles": [
     "/home/edgar/.nuget/packages/microsoft.aspnetcore.openapi/8.0.33/microsoft.aspnetcore.openapi.8.0.33.nupkg.sha512",
     "/home/edgar/.nuget/packages/microsoft.extensions.apidescription.server/6.0.5/microsoft.extensions.apidescription.server.6.0.5.nupkg.sha512",
+    "/home/edgar/.nuget/packages/microsoft.extensions.configuration/10.0.14/microsoft.extensions.configuration.10.0.14.nupkg.sha512",
+    "/home/edgar/.nuget/packages/microsoft.extensions.configuration.abstractions/10.0.14/microsoft.extensions.configuration.abstractions.10.0.14.nupkg.sha512",
+    "/home/edgar/.nuget/packages/microsoft.extensions.primitives/10.0.14/microsoft.extensions.primitives.10.0.14.nupkg.sha512",
     "/home/edgar/.nuget/packages/microsoft.openapi/1.6.31/microsoft.openapi.1.6.31.nupkg.sha512",
     "/home/edgar/.nuget/packages/swashbuckle.aspnetcore/6.6.2/swashbuckle.aspnetcore.6.6.2.nupkg.sha512",
     "/home/edgar/.nuget/packages/swashbuckle.aspnetcore.swagger/6.6.2/swashbuckle.aspnetcore.swagger.6.6.2.nupkg.sha512",
