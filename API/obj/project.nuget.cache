@@ -1,9 +1,10 @@
 {
   "version": 2,
-  "dgSpecHash": "/bZ9x/KK2syOcpBgeEUXkkYE0uMsuC+tBjvS7sxCoOMf5l9BZVtlcHmY7B91TR76jUUrwyzFY7CL8tKIxIUvWw==",
+  "dgSpecHash": "civ1zOQ2WrjNnZeCluX1RCchwdm1e5dXKg4W9VP/Uh5M27NwVHIns6LyrkoD5rGVP/P9hPmE9+tR+ItMYGfEuw==",
   "success": true,
   "projectFilePath": "/home/edgar/Escritorio/CARDZONE/CardZone-Back-End/API/API.csproj",
   "expectedPackageFiles": [
+    "/home/edgar/.nuget/packages/efcore.namingconventions/8.0.3/efcore.namingconventions.8.0.3.nupkg.sha512",
     "/home/edgar/.nuget/packages/microsoft.aspnetcore.openapi/8.0.33/microsoft.aspnetcore.openapi.8.0.33.nupkg.sha512",
     "/home/edgar/.nuget/packages/microsoft.entityframeworkcore/8.0.11/microsoft.entityframeworkcore.8.0.11.nupkg.sha512",
     "/home/edgar/.nuget/packages/microsoft.entityframeworkcore.abstractions/8.0.11/microsoft.entityframeworkcore.abstractions.8.0.11.nupkg.sha512",

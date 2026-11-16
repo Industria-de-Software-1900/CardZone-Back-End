@@ -1,9 +1,10 @@
 {
   "version": 2,
-  "dgSpecHash": "6ArMEwBmcAEXH5eyOalWDpd7L6+mZ5055eAgNCK4ZXZmFDiLYZisBGgmgZ+1H8cHkZinSDmXnAATF3hBQtSipg==",
+  "dgSpecHash": "L+m0+j99RdtBTCeHTNbUCsScpiTGh5iWGKP+aXtSb8dQlGlLQQuGlNbKp9/b8ebSJBWAh91trWd478+w4CxCfQ==",
   "success": true,
   "projectFilePath": "/home/edgar/Escritorio/CARDZONE/CardZone-Back-End/Infrastructure/Infrastructure.csproj",
   "expectedPackageFiles": [
+    "/home/edgar/.nuget/packages/efcore.namingconventions/8.0.3/efcore.namingconventions.8.0.3.nupkg.sha512",
     "/home/edgar/.nuget/packages/humanizer.core/2.14.1/humanizer.core.2.14.1.nupkg.sha512",
     "/home/edgar/.nuget/packages/microsoft.bcl.asyncinterfaces/6.0.0/microsoft.bcl.asyncinterfaces.6.0.0.nupkg.sha512",
     "/home/edgar/.nuget/packages/microsoft.codeanalysis.analyzers/3.3.3/microsoft.codeanalysis.analyzers.3.3.3.nupkg.sha512",
