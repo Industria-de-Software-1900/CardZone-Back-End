@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "dgSpecHash": "Rr8XYOjXZohY8Oaf5vlCcSr62J+FEJR21FDMB/Jr7w/+Zt/7YihKbmfOmZ6/hE5SbeejGoG5SgqrSQl3TfxEYA==",
+  "dgSpecHash": "sspdPsanyrm+LzSzut86YywcG6PbA6iTbd3d5Rbdegfedb2yYZzXfBvKHr74sA3UNZsBOX1PrgWz/+2yHa2VGg==",
   "success": true,
   "projectFilePath": "/home/edgar/Escritorio/CARDZONE/CardZone-Back-End/API/API.csproj",
   "expectedPackageFiles": [
@@ -22,6 +22,7 @@
     "/home/edgar/.nuget/packages/microsoft.extensions.configuration.abstractions/10.0.14/microsoft.extensions.configuration.abstractions.10.0.14.nupkg.sha512",
     "/home/edgar/.nuget/packages/microsoft.extensions.dependencyinjection/8.0.1/microsoft.extensions.dependencyinjection.8.0.1.nupkg.sha512",
     "/home/edgar/.nuget/packages/microsoft.extensions.dependencyinjection.abstractions/8.0.2/microsoft.extensions.dependencyinjection.abstractions.8.0.2.nupkg.sha512",
+    "/home/edgar/.nuget/packages/microsoft.extensions.dependencymodel/3.1.6/microsoft.extensions.dependencymodel.3.1.6.nupkg.sha512",
     "/home/edgar/.nuget/packages/microsoft.extensions.identity.core/8.0.34/microsoft.extensions.identity.core.8.0.34.nupkg.sha512",
     "/home/edgar/.nuget/packages/microsoft.extensions.identity.stores/8.0.34/microsoft.extensions.identity.stores.8.0.34.nupkg.sha512",
     "/home/edgar/.nuget/packages/microsoft.extensions.logging/8.0.1/microsoft.extensions.logging.8.0.1.nupkg.sha512",
@@ -31,10 +32,14 @@
     "/home/edgar/.nuget/packages/microsoft.openapi/1.6.31/microsoft.openapi.1.6.31.nupkg.sha512",
     "/home/edgar/.nuget/packages/npgsql/8.0.6/npgsql.8.0.6.nupkg.sha512",
     "/home/edgar/.nuget/packages/npgsql.entityframeworkcore.postgresql/8.0.11/npgsql.entityframeworkcore.postgresql.8.0.11.nupkg.sha512",
+    "/home/edgar/.nuget/packages/scrutor/3.3.0/scrutor.3.3.0.nupkg.sha512",
     "/home/edgar/.nuget/packages/swashbuckle.aspnetcore/9.0.6/swashbuckle.aspnetcore.9.0.6.nupkg.sha512",
+    "/home/edgar/.nuget/packages/swashbuckle.aspnetcore.filters/8.0.3/swashbuckle.aspnetcore.filters.8.0.3.nupkg.sha512",
+    "/home/edgar/.nuget/packages/swashbuckle.aspnetcore.filters.abstractions/8.0.3/swashbuckle.aspnetcore.filters.abstractions.8.0.3.nupkg.sha512",
     "/home/edgar/.nuget/packages/swashbuckle.aspnetcore.swagger/9.0.6/swashbuckle.aspnetcore.swagger.9.0.6.nupkg.sha512",
     "/home/edgar/.nuget/packages/swashbuckle.aspnetcore.swaggergen/9.0.6/swashbuckle.aspnetcore.swaggergen.9.0.6.nupkg.sha512",
-    "/home/edgar/.nuget/packages/swashbuckle.aspnetcore.swaggerui/9.0.6/swashbuckle.aspnetcore.swaggerui.9.0.6.nupkg.sha512"
+    "/home/edgar/.nuget/packages/swashbuckle.aspnetcore.swaggerui/9.0.6/swashbuckle.aspnetcore.swaggerui.9.0.6.nupkg.sha512",
+    "/home/edgar/.nuget/packages/system.text.json/4.7.2/system.text.json.4.7.2.nupkg.sha512"
   ],
   "logs": []
 }
