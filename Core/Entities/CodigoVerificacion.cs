@@ -13,7 +13,19 @@ public class CodigoVerificacion : BaseEntity
     public DateTimeOffset ExpiraEn {get; private set;}
     public DateTimeOffset UsadoEn {get; private set;}
 
-    
+    private CodigoVerificacion(){}
+
+
+    public static CodigoVerificacion CrearParaCorreo(Guid IdUsuario, string CodigoHash, TimeSpan vigencia)
+    {
+        var ahora = DateTimeOffset.UtcNow;
+        return new CodigoVerificacion
+        {
+            UsuarioId = usuarioId;
+            
+        }
+    }
+
         
     
 
