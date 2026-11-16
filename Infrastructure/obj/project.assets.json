@@ -947,6 +947,19 @@
           "buildTransitive/netcoreapp3.1/_._": {}
         }
       },
+      "Application/1.0.0": {
+        "type": "project",
+        "framework": ".NETCoreApp,Version=v8.0",
+        "dependencies": {
+          "Core": "1.0.0"
+        },
+        "compile": {
+          "bin/placeholder/Application.dll": {}
+        },
+        "runtime": {
+          "bin/placeholder/Application.dll": {}
+        }
+      },
       "Core/1.0.0": {
         "type": "project",
         "framework": ".NETCoreApp,Version=v8.0",
@@ -2397,6 +2410,11 @@
         "useSharedDesignerContext.txt"
       ]
     },
+    "Application/1.0.0": {
+      "type": "project",
+      "path": "../Application/Application.csproj",
+      "msbuildProject": "../Application/Application.csproj"
+    },
     "Core/1.0.0": {
       "type": "project",
       "path": "../Core/Core.csproj",
@@ -2405,6 +2423,7 @@
   },
   "projectFileDependencyGroups": {
     "net8.0": [
+      "Application >= 1.0.0",
       "Core >= 1.0.0",
       "EFCore.NamingConventions >= 8.0.3",
       "Microsoft.AspNetCore.Identity.EntityFrameworkCore >= 8.0.*",
@@ -2438,6 +2457,9 @@
         "net8.0": {
           "targetAlias": "net8.0",
           "projectReferences": {
+            "/home/edgar/Escritorio/CARDZONE/CardZone-Back-End/Application/Application.csproj": {
+              "projectPath": "/home/edgar/Escritorio/CARDZONE/CardZone-Back-End/Application/Application.csproj"
+            },
             "/home/edgar/Escritorio/CARDZONE/CardZone-Back-End/Core/Core.csproj": {
               "projectPath": "/home/edgar/Escritorio/CARDZONE/CardZone-Back-End/Core/Core.csproj"
             }
