@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "dgSpecHash": "au2t0OXq+EB09C1uNZfzARgtCL0JD9GT0A+dsnXY/f4AbBLLwOFJrfa0vR585G+V8RhZMTZChxgshDtiziOlvw==",
+  "dgSpecHash": "6ArMEwBmcAEXH5eyOalWDpd7L6+mZ5055eAgNCK4ZXZmFDiLYZisBGgmgZ+1H8cHkZinSDmXnAATF3hBQtSipg==",
   "success": true,
   "projectFilePath": "/home/edgar/Escritorio/CARDZONE/CardZone-Back-End/Infrastructure/Infrastructure.csproj",
   "expectedPackageFiles": [
@@ -29,6 +29,8 @@
     "/home/edgar/.nuget/packages/microsoft.extensions.options/8.0.2/microsoft.extensions.options.8.0.2.nupkg.sha512",
     "/home/edgar/.nuget/packages/microsoft.extensions.primitives/10.0.14/microsoft.extensions.primitives.10.0.14.nupkg.sha512",
     "/home/edgar/.nuget/packages/mono.texttemplating/2.2.1/mono.texttemplating.2.2.1.nupkg.sha512",
+    "/home/edgar/.nuget/packages/npgsql/8.0.6/npgsql.8.0.6.nupkg.sha512",
+    "/home/edgar/.nuget/packages/npgsql.entityframeworkcore.postgresql/8.0.11/npgsql.entityframeworkcore.postgresql.8.0.11.nupkg.sha512",
     "/home/edgar/.nuget/packages/system.codedom/4.4.0/system.codedom.4.4.0.nupkg.sha512",
     "/home/edgar/.nuget/packages/system.collections.immutable/6.0.0/system.collections.immutable.6.0.0.nupkg.sha512",
     "/home/edgar/.nuget/packages/system.composition/6.0.0/system.composition.6.0.0.nupkg.sha512",
