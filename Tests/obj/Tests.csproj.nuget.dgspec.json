@@ -165,6 +165,10 @@
               "target": "Package",
               "version": "[17.6.0, )"
             },
+            "Moq": {
+              "target": "Package",
+              "version": "[4.21.0, )"
+            },
             "coverlet.collector": {
               "include": "Runtime, Build, Native, ContentFiles, Analyzers, BuildTransitive",
               "suppressParent": "All",
