@@ -1,11 +1,14 @@
 {
   "version": 2,
-  "dgSpecHash": "D1eLpk33BLhTIgYFjK4Ukje4mc+5znsnwp1zfCeYHK8i2wfjP72EdzbX5VKrrVuM9YAOKt/zRZnGAVYz1U+kwg==",
+  "dgSpecHash": "g50l96q5I0oiUDnOijGQrWRM2399GMyxp31s1PBxAzHZVFV9/J4SXgZEr9OVEi8xRagmnO1oc0buCTxg/Lnt3w==",
   "success": true,
   "projectFilePath": "/home/edgar/Escritorio/CARDZONE/CardZone-Back-End/Tests/Tests.csproj",
   "expectedPackageFiles": [
     "/home/edgar/.nuget/packages/coverlet.collector/6.0.0/coverlet.collector.6.0.0.nupkg.sha512",
+    "/home/edgar/.nuget/packages/fluentvalidation/12.2.0/fluentvalidation.12.2.0.nupkg.sha512",
+    "/home/edgar/.nuget/packages/fluentvalidation.dependencyinjectionextensions/12.2.0/fluentvalidation.dependencyinjectionextensions.12.2.0.nupkg.sha512",
     "/home/edgar/.nuget/packages/microsoft.codecoverage/17.6.0/microsoft.codecoverage.17.6.0.nupkg.sha512",
+    "/home/edgar/.nuget/packages/microsoft.extensions.dependencyinjection.abstractions/2.1.0/microsoft.extensions.dependencyinjection.abstractions.2.1.0.nupkg.sha512",
     "/home/edgar/.nuget/packages/microsoft.net.test.sdk/17.6.0/microsoft.net.test.sdk.17.6.0.nupkg.sha512",
     "/home/edgar/.nuget/packages/microsoft.netcore.platforms/1.1.0/microsoft.netcore.platforms.1.1.0.nupkg.sha512",
     "/home/edgar/.nuget/packages/microsoft.netcore.targets/1.1.0/microsoft.netcore.targets.1.1.0.nupkg.sha512",

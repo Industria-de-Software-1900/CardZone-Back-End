@@ -1,10 +1,12 @@
 {
   "version": 2,
-  "dgSpecHash": "ElOxv0vTJVL9MPVG1XL0bgfzOvC4J3RThZ+fDI+6uVBkTwBx4ng4GsQOI16gq9/OG+MVYHua8S77iCwaNjqMRg==",
+  "dgSpecHash": "VM+QsjKQhRD3pPZrSWsgx5QuNSuJ5j2pz/cFUBd9450DnUcg+75eQxJXQaZvLnKNqG7vBWM2rlNb63YS0VY71Q==",
   "success": true,
   "projectFilePath": "/home/edgar/Escritorio/CARDZONE/CardZone-Back-End/Infrastructure/Infrastructure.csproj",
   "expectedPackageFiles": [
     "/home/edgar/.nuget/packages/efcore.namingconventions/8.0.3/efcore.namingconventions.8.0.3.nupkg.sha512",
+    "/home/edgar/.nuget/packages/fluentvalidation/12.2.0/fluentvalidation.12.2.0.nupkg.sha512",
+    "/home/edgar/.nuget/packages/fluentvalidation.dependencyinjectionextensions/12.2.0/fluentvalidation.dependencyinjectionextensions.12.2.0.nupkg.sha512",
     "/home/edgar/.nuget/packages/humanizer.core/2.14.1/humanizer.core.2.14.1.nupkg.sha512",
     "/home/edgar/.nuget/packages/microsoft.aspnetcore.cryptography.internal/8.0.34/microsoft.aspnetcore.cryptography.internal.8.0.34.nupkg.sha512",
     "/home/edgar/.nuget/packages/microsoft.aspnetcore.cryptography.keyderivation/8.0.34/microsoft.aspnetcore.cryptography.keyderivation.8.0.34.nupkg.sha512",
