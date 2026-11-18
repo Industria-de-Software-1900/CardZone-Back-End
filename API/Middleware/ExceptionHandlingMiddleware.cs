@@ -1,0 +1,84 @@
+using Core.Exceptions;
+using FluentValidation;
+using Microsoft.AspNetCore.Mvc;
+
+namespace CardZone.API.Middleware;
+
+public class ExceptionHandlingMiddleware
+{
+    private readonly RequestDelegate _next;
+    private readonly ILogger<ExceptionHandlingMiddleware> _logger;
+
+    public ExceptionHandlingMiddleware(RequestDelegate next, ILogger<ExceptionHandlingMiddleware> logger)
+    {
+        _next = next;
+        _logger = logger;
+    }
+
+    public async Task InvokeAsync(HttpContext context)
+    {
+        try
+        {
+            await _next(context);
+        }
+        catch (ValidationException ex)
+        {
+            var errores = ex.Errors
+                .GroupBy(e => e.PropertyName)
+                .ToDictionary(g => g.Key, g => g.Select(e => e.ErrorMessage).ToArray());
+
+            var problem = new ValidationProblemDetails(errores)
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Error de validación",
+                Detail = "Uno o más campos no cumplen con las reglas requeridas.",
+                Instance = context.Request.Path
+            };
+
+            context.Response.StatusCode = StatusCodes.Status400BadRequest;
+            await context.Response.WriteAsJsonAsync(problem);
+        }
+        catch (ConflictException ex)
+        {
+            var problem = new ProblemDetails
+            {
+                Status = StatusCodes.Status409Conflict,
+                Title = "Conflicto de datos únicos",
+                Detail = ex.Message,
+                Instance = context.Request.Path
+            };
+            problem.Extensions["campo"] = ex.Campo;
+
+            context.Response.StatusCode = StatusCodes.Status409Conflict;
+            await context.Response.WriteAsJsonAsync(problem);
+        }
+        catch (DomainException ex)
+        {
+            var problem = new ProblemDetails
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Regla de negocio incumplida",
+                Detail = ex.Message,
+                Instance = context.Request.Path
+            };
+
+            context.Response.StatusCode = StatusCodes.Status400BadRequest;
+            await context.Response.WriteAsJsonAsync(problem);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error no controlado en {Path}", context.Request.Path);
+
+            var problem = new ProblemDetails
+            {
+                Status = StatusCodes.Status500InternalServerError,
+                Title = "Error interno del servidor",
+                Detail = "Ocurrió un error inesperado procesando la solicitud.",
+                Instance = context.Request.Path
+            };
+
+            context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+            await context.Response.WriteAsJsonAsync(problem);
+        }
+    }
+}

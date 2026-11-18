@@ -6,7 +6,8 @@ using Microsoft.Extensions.DependencyInjection;
 using FluentValidation;
 
 
-namespace Application;
+namespace CardZone.Application;
+
 
 public static class DependencyInjection
 {
