@@ -16,14 +16,19 @@ public class CodigoVerificacion : BaseEntity
     private CodigoVerificacion(){}
 
 
-    public static CodigoVerificacion CrearParaCorreo(Guid IdUsuario, string CodigoHash, TimeSpan vigencia)
+    public static CodigoVerificacion CrearParaCorreo(Guid usuarioId, string codigoHash, TimeSpan vigencia)
     {
         var ahora = DateTimeOffset.UtcNow;
         return new CodigoVerificacion
         {
-            UsuarioId = usuarioId;
+            UsuarioId = usuarioId,
+            Canal = CanalVerificacion.Correo,
+            CodigoHash = codigoHash,
+            Intentos = 0,
+            CreadoEn = ahora,
+            ExpiraEn = ahora.Add(vigencia)
             
-        }
+        };
     }
 
         
