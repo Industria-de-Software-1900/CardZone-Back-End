@@ -1,0 +1,73 @@
+using Application.Common.Interfaces;
+using Core.Entities;
+using Infrastructure.Identity;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+
+namespace CardZone.Infrastructure.Persistence;
+
+public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, Guid>, IUnitOfWork
+{
+    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
+
+    public DbSet<CodigoVerificacion> CodigosVerificacion => Set<CodigoVerificacion>();
+
+    public async Task ExecuteInTransactionAsync(
+        Func<CancellationToken, Task> operation,
+        CancellationToken cancellationToken = default)
+    {
+        var strategy = Database.CreateExecutionStrategy();
+        await strategy.ExecuteAsync(async () =>
+        {
+            await using var transaction = await Database.BeginTransactionAsync(cancellationToken);
+            await operation(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        });
+    }
+
+    protected override void OnModelCreating(ModelBuilder builder)
+    {
+        base.OnModelCreating(builder);
+
+        builder.HasDefaultSchema("cardzone");
+        builder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+
+        builder.Entity<ApplicationRole>(entity =>
+        {
+            entity.ToTable("rol");
+            entity.Property(r => r.Id).HasDefaultValueSql("gen_random_uuid()");
+        });
+
+        builder.Entity<IdentityUserRole<Guid>>(entity =>
+        {
+            entity.ToTable("usuario_rol");
+            entity.Property(ur => ur.UserId).HasColumnName("usuario_id");
+            entity.Property(ur => ur.RoleId).HasColumnName("rol_id");
+        });
+
+        builder.Entity<IdentityUserClaim<Guid>>(entity =>
+        {
+            entity.ToTable("usuario_claim");
+            entity.Property(uc => uc.UserId).HasColumnName("usuario_id");
+        });
+
+        builder.Entity<IdentityRoleClaim<Guid>>(entity =>
+        {
+            entity.ToTable("rol_claim");
+            entity.Property(rc => rc.RoleId).HasColumnName("rol_id");
+        });
+
+        builder.Entity<IdentityUserLogin<Guid>>(entity =>
+        {
+            entity.ToTable("usuario_login");
+            entity.Property(ul => ul.UserId).HasColumnName("usuario_id");
+        });
+
+        builder.Entity<IdentityUserToken<Guid>>(entity =>
+        {
+            entity.ToTable("usuario_token");
+            entity.Property(ut => ut.UserId).HasColumnName("usuario_id");
+        });
+    }
+}
