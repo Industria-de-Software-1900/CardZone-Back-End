@@ -13,7 +13,7 @@ public class RegistroRequestValidator : AbstractValidator<RegistroRequest>
         RuleFor(x => x.Usuario)
             .NotEmpty().WithMessage("El nombre de usuario es obligatorio.")
             .Length(3, 20).WithMessage("El usuario debe tener entre 3 y 20 caracteres.")
-            .Matches("^[a-zA-Z0-9_]+$").WithMessage("El usuario solo admite letras, números y guion bajo.");
+            .Matches("^[a-zA-Z0-9_-]+$").WithMessage("El usuario solo admite letras, números y guion bajo.");
 
         RuleFor(x => x.Correo)
             .NotEmpty().WithMessage("El correo es obligatorio.")

@@ -57,11 +57,7 @@ public class IdentityService : IIdentityService
             return (false, Guid.Empty, resultadoUsuario.Errors.Select(e => e.Description).ToList());
         }
 
-        if (!await _roleManager.RoleExistsAsync(rol))
-        {
-            await _roleManager.CreateAsync(new ApplicationRole { Name = rol });
-        }
-
+        // El rol 'Comprador' proviene de 02_seed_base.sql; si no existe, falla explícitamente
         var resultadoRol = await _userManager.AddToRoleAsync(nuevoUsuario, rol);
         if (!resultadoRol.Succeeded)
         {
