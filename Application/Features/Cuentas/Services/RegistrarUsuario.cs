@@ -1,12 +1,12 @@
-using System;
 using Application.Common.Interfaces;
+using Application.Features.Cards.DTOs;
 using Application.Features.Cuentas.Interfaces;
 using Core.Exceptions;
 using FluentValidation;
 
-namespace Application.Features.Cuentas.Services;
+namespace CardZone.Application.Features.Cuentas.Services;
 
-public class RegistrarUsuario: IRegistrarUsuario
+public class RegistrarUsuario : IRegistrarUsuario
 {
     private const string RolPorDefecto = "Comprador";
 
@@ -27,7 +27,7 @@ public class RegistrarUsuario: IRegistrarUsuario
         _validator = validator;
     }
 
-    public async Task<Cards.DTOs.RegistroResponse> EjecutarAsync(
+    public async Task<RegistroResponse> EjecutarAsync(
         RegistroRequest request,
         CancellationToken cancellationToken = default)
     {
@@ -36,6 +36,9 @@ public class RegistrarUsuario: IRegistrarUsuario
         var usuarioLimpio = request.Usuario.Trim();
         var correoLimpio = request.Correo.Trim();
         var ciudadLimpia = request.Ciudad.Trim();
+        var telefonoLimpio = string.IsNullOrWhiteSpace(request.Telefono)
+            ? null
+            : request.Telefono.Trim();
 
         if (await _identityService.ExisteNombreUsuarioAsync(usuarioLimpio, cancellationToken))
         {
@@ -47,6 +50,11 @@ public class RegistrarUsuario: IRegistrarUsuario
             throw new ConflictException("correo", $"El correo '{correoLimpio}' ya está registrado.");
         }
 
+        if (telefonoLimpio is not null && await _identityService.ExisteTelefonoAsync(telefonoLimpio, cancellationToken))
+        {
+            throw new ConflictException("telefono", $"El teléfono '{telefonoLimpio}' ya está registrado.");
+        }
+
         Guid nuevoUsuarioId = Guid.Empty;
 
         await _unitOfWork.ExecuteInTransactionAsync(async ct =>
@@ -56,6 +64,7 @@ public class RegistrarUsuario: IRegistrarUsuario
                 correoLimpio,
                 request.Contrasena,
                 ciudadLimpia,
+                telefonoLimpio,
                 RolPorDefecto,
                 ct);
 
@@ -69,6 +78,6 @@ public class RegistrarUsuario: IRegistrarUsuario
             await _verificationService.GenerarYEnviarCodigoCorreoAsync(usuarioId, correoLimpio, ct);
         }, cancellationToken);
 
-        return new Cards.DTOs.RegistroResponse(nuevoUsuarioId);
+        return new RegistroResponse(nuevoUsuarioId);
     }
 }

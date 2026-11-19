@@ -24,7 +24,7 @@ public class ExceptionHandlingMiddleware
         catch (ValidationException ex)
         {
             var errores = ex.Errors
-                .GroupBy(e => e.PropertyName)
+                .GroupBy(e => e.PropertyName.ToLowerInvariant())
                 .ToDictionary(g => g.Key, g => g.Select(e => e.ErrorMessage).ToArray());
 
             var problem = new ValidationProblemDetails(errores)
@@ -40,14 +40,18 @@ public class ExceptionHandlingMiddleware
         }
         catch (ConflictException ex)
         {
-            var problem = new ProblemDetails
+            var errores = new Dictionary<string, string[]>
+            {
+                [ex.Campo.ToLowerInvariant()] = [ex.Message]
+            };
+
+            var problem = new ValidationProblemDetails(errores)
             {
                 Status = StatusCodes.Status409Conflict,
                 Title = "Conflicto de datos únicos",
                 Detail = ex.Message,
                 Instance = context.Request.Path
             };
-            problem.Extensions["campo"] = ex.Campo;
 
             context.Response.StatusCode = StatusCodes.Status409Conflict;
             await context.Response.WriteAsJsonAsync(problem);

@@ -9,14 +9,10 @@ namespace CardZone.Infrastructure.Identity;
 public class IdentityService : IIdentityService
 {
     private readonly UserManager<ApplicationUser> _userManager;
-    private readonly RoleManager<ApplicationRole> _roleManager;
 
-    public IdentityService(
-        UserManager<ApplicationUser> userManager,
-        RoleManager<ApplicationRole> roleManager)
+    public IdentityService(UserManager<ApplicationUser> userManager)
     {
         _userManager = userManager;
-        _roleManager = roleManager;
     }
 
     public async Task<bool> ExisteNombreUsuarioAsync(string nombreUsuario, CancellationToken cancellationToken = default)
@@ -33,11 +29,18 @@ public class IdentityService : IIdentityService
             .AnyAsync(u => u.NormalizedEmail == normalizado, cancellationToken);
     }
 
+    public async Task<bool> ExisteTelefonoAsync(string telefono, CancellationToken cancellationToken = default)
+    {
+        return await _userManager.Users
+            .AnyAsync(u => u.PhoneNumber == telefono, cancellationToken);
+    }
+
     public async Task<(bool Exitoso, Guid UsuarioId, IReadOnlyList<string> Errores)> CrearUsuarioConRolAsync(
         string nombreUsuario,
         string correo,
         string contrasena,
         string ciudad,
+        string? telefono,
         string rol,
         CancellationToken cancellationToken = default)
     {
@@ -47,6 +50,7 @@ public class IdentityService : IIdentityService
             UserName = nombreUsuario,
             Email = correo,
             Ciudad = ciudad,
+            PhoneNumber = telefono,
             Plan = PlanUsuario.Gratis,
             FechaRegistro = DateTimeOffset.UtcNow
         };
@@ -57,7 +61,6 @@ public class IdentityService : IIdentityService
             return (false, Guid.Empty, resultadoUsuario.Errors.Select(e => e.Description).ToList());
         }
 
-        // El rol 'Comprador' proviene de 02_seed_base.sql; si no existe, falla explícitamente
         var resultadoRol = await _userManager.AddToRoleAsync(nuevoUsuario, rol);
         if (!resultadoRol.Succeeded)
         {

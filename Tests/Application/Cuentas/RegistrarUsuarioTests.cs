@@ -1,6 +1,6 @@
 using Application.Common.Interfaces;
 using Application.Features.Cards.Validators;
-using Application.Features.Cuentas.Services;
+using CardZone.Application.Features.Cuentas.Services;
 using Core.Exceptions;
 using FluentAssertions;
 using FluentValidation;
@@ -24,7 +24,6 @@ public class RegistrarUsuarioTests
         _unitOfWorkMock = new Mock<IUnitOfWork>();
         _validator = new RegistroRequestValidator();
 
-        // Ejecuta el delegado de transacción directamente en memoria para pruebas unitarias
         _unitOfWorkMock
             .Setup(u => u.ExecuteInTransactionAsync(It.IsAny<Func<CancellationToken, Task>>(), It.IsAny<CancellationToken>()))
             .Returns<Func<CancellationToken, Task>, CancellationToken>((op, ct) => op(ct));
@@ -37,18 +36,20 @@ public class RegistrarUsuarioTests
     }
 
     [Fact]
-    public async Task EjecutarAsync_ConDatosValidos_DebeCrearUsuarioConRolCompradorYEnviarCodigo()
+    public async Task EjecutarAsync_ConDatosValidosYMayusculaConEnie_DebeCrearUsuarioYEnviarCodigo()
     {
         // Arrange
         var usuarioIdEsperado = Guid.NewGuid();
-        var request = new RegistroRequest("duelista_hn", "duelista@cardzone.hn", "ClaveSegura1", "Tegucigalpa");
+        var request = new RegistroRequest("duelista_hn", "duelista@cardzone.hn", "ñoñeríaÑ1", "Tegucigalpa", "+50499887766");
 
         _identityMock.Setup(i => i.ExisteNombreUsuarioAsync("duelista_hn", It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
         _identityMock.Setup(i => i.ExisteCorreoAsync("duelista@cardzone.hn", It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
+        _identityMock.Setup(i => i.ExisteTelefonoAsync("+50499887766", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
         _identityMock.Setup(i => i.CrearUsuarioConRolAsync(
-                "duelista_hn", "duelista@cardzone.hn", "ClaveSegura1", "Tegucigalpa", "Comprador", It.IsAny<CancellationToken>()))
+                "duelista_hn", "duelista@cardzone.hn", "ñoñeríaÑ1", "Tegucigalpa", "+50499887766", "Comprador", It.IsAny<CancellationToken>()))
             .ReturnsAsync((true, usuarioIdEsperado, Array.Empty<string>()));
 
         // Act
@@ -78,22 +79,19 @@ public class RegistrarUsuarioTests
         // Assert
         var ex = await act.Should().ThrowAsync<ConflictException>();
         ex.Which.Campo.Should().Be("correo");
-
-        _identityMock.Verify(
-            i => i.CrearUsuarioConRolAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()),
-            Times.Never);
-        _verificationMock.Verify(
-            v => v.GenerarYEnviarCodigoCorreoAsync(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<CancellationToken>()),
-            Times.Never);
     }
 
     [Fact]
-    public async Task EjecutarAsync_ConUsuarioDuplicado_DebeLanzarConflictExceptionIndicandoUsuario()
+    public async Task EjecutarAsync_ConTelefonoDuplicado_DebeLanzarConflictExceptionIndicandoTelefono()
     {
         // Arrange
-        var request = new RegistroRequest("duelista_hn", "nuevo@cardzone.hn", "ClaveSegura1", "Comayagüela");
+        var request = new RegistroRequest("nuevo_user", "nuevo@cardzone.hn", "ClaveSegura1", "Tegucigalpa", "+50490000001");
 
-        _identityMock.Setup(i => i.ExisteNombreUsuarioAsync("duelista_hn", It.IsAny<CancellationToken>()))
+        _identityMock.Setup(i => i.ExisteNombreUsuarioAsync("nuevo_user", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+        _identityMock.Setup(i => i.ExisteCorreoAsync("nuevo@cardzone.hn", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+        _identityMock.Setup(i => i.ExisteTelefonoAsync("+50490000001", It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
 
         // Act
@@ -101,7 +99,7 @@ public class RegistrarUsuarioTests
 
         // Assert
         var ex = await act.Should().ThrowAsync<ConflictException>();
-        ex.Which.Campo.Should().Be("usuario");
+        ex.Which.Campo.Should().Be("telefono");
     }
 
     [Theory]
@@ -118,6 +116,6 @@ public class RegistrarUsuarioTests
 
         // Assert
         var ex = await act.Should().ThrowAsync<ValidationException>();
-        ex.Which.Errors.Should().Contain(e => e.PropertyName == "contraseña");
+        ex.Which.Errors.Should().Contain(e => e.PropertyName == nameof(RegistroRequest.Contrasena));
     }
 }

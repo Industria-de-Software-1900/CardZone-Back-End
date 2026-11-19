@@ -9,7 +9,8 @@ public class RegistroRequestExample : IExamplesProvider<RegistroRequest>
         Usuario: "duelista_hn",
         Correo: "duelista@cardzone.hn",
         Contrasena: "Password123",
-        Ciudad: "Tegucigalpa"
+        Ciudad: "Tegucigalpa",
+        Telefono: "+50499887766"
     );
 }
 
