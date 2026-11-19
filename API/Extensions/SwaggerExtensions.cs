@@ -1,0 +1,38 @@
+using System.Reflection;
+using Swashbuckle.AspNetCore.Filters;
+
+namespace CardZone.API.Extensions;
+
+public class RegistroRequestExample : IExamplesProvider<RegistroRequest>
+{
+    public RegistroRequest GetExamples() => new(
+        Usuario: "duelista_hn",
+        Correo: "duelista@cardzone.hn",
+        Contrasena: "Password123",
+        Ciudad: "Tegucigalpa",
+        Telefono: "+50499887766"
+    );
+}
+
+public static class SwaggerExtensions
+{
+    public static IServiceCollection AddSwaggerDocumentation(this IServiceCollection services)
+    {
+        services.AddEndpointsApiExplorer();
+        services.AddSwaggerGen(options =>
+        {
+            options.ExampleFilters();
+
+            var xmlFile = $"{Assembly.GetExecutingAssembly().GetName().Name}.xml";
+            var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
+            if (File.Exists(xmlPath))
+            {
+                options.IncludeXmlComments(xmlPath);
+            }
+        });
+
+        services.AddSwaggerExamplesFromAssemblyOf<RegistroRequestExample>();
+
+        return services;
+    }
+}
