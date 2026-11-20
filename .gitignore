@@ -483,3 +483,5 @@ $RECYCLE.BIN/
 # Vim temporary swap files
 *.swp
 API/obj/Debug/net8.0/API.csproj.AssemblyReference.cache
+API/obj/Debug/net8.0/API.csproj.AssemblyReference.cache
+Infrastructure/obj/Debug/net8.0/Infrastructure.csproj.AssemblyReference.cache
