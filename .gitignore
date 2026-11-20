@@ -485,3 +485,7 @@ $RECYCLE.BIN/
 API/obj/Debug/net8.0/API.csproj.AssemblyReference.cache
 API/obj/Debug/net8.0/API.csproj.AssemblyReference.cache
 Infrastructure/obj/Debug/net8.0/Infrastructure.csproj.AssemblyReference.cache
+API/obj/Debug/net8.0/API.csproj.AssemblyReference.cache
+Application/obj/Debug/net8.0/Application.csproj.AssemblyReference.cache
+Infrastructure/obj/Debug/net8.0/Infrastructure.csproj.AssemblyReference.cache
+Tests/obj/Debug/net8.0/Tests.csproj.AssemblyReference.cache
