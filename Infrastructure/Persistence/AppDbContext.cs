@@ -70,4 +70,6 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
             entity.Property(ut => ut.UserId).HasColumnName("usuario_id");
         });
     }
+
+    public DbSet<TokenRefresh> TokensRefresh => Set<TokenRefresh>();
 }
