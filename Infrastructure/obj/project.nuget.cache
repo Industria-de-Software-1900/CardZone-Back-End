@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "dgSpecHash": "g58P9M6ltmseN81bWpZafSaSs3CFIzqBJCVDjk1Zccn9vEIvLdjGBzJ/TkSeD9YeL+/HcGibwE8UczoGKAadKQ==",
+  "dgSpecHash": "tUgMp/jVEOHL4fOWfogYrvZoZekyQ779iRpN3L9AODMNQkgx6e/RGaU1sfGlBS+SDOwf6V7/WKNN72nBp5od2Q==",
   "success": true,
   "projectFilePath": "/home/edgar/Escritorio/CARDZONE/CardZone-Back-End/Infrastructure/Infrastructure.csproj",
   "expectedPackageFiles": [
@@ -26,8 +26,8 @@
     "/home/edgar/.nuget/packages/microsoft.entityframeworkcore.tools/10.0.14/microsoft.entityframeworkcore.tools.10.0.14.nupkg.sha512",
     "/home/edgar/.nuget/packages/microsoft.extensions.caching.abstractions/8.0.0/microsoft.extensions.caching.abstractions.8.0.0.nupkg.sha512",
     "/home/edgar/.nuget/packages/microsoft.extensions.caching.memory/8.0.1/microsoft.extensions.caching.memory.8.0.1.nupkg.sha512",
-    "/home/edgar/.nuget/packages/microsoft.extensions.configuration/9.0.0/microsoft.extensions.configuration.9.0.0.nupkg.sha512",
-    "/home/edgar/.nuget/packages/microsoft.extensions.configuration.abstractions/9.0.0/microsoft.extensions.configuration.abstractions.9.0.0.nupkg.sha512",
+    "/home/edgar/.nuget/packages/microsoft.extensions.configuration/8.0.0/microsoft.extensions.configuration.8.0.0.nupkg.sha512",
+    "/home/edgar/.nuget/packages/microsoft.extensions.configuration.abstractions/8.0.0/microsoft.extensions.configuration.abstractions.8.0.0.nupkg.sha512",
     "/home/edgar/.nuget/packages/microsoft.extensions.dependencyinjection/8.0.1/microsoft.extensions.dependencyinjection.8.0.1.nupkg.sha512",
     "/home/edgar/.nuget/packages/microsoft.extensions.dependencyinjection.abstractions/8.0.2/microsoft.extensions.dependencyinjection.abstractions.8.0.2.nupkg.sha512",
     "/home/edgar/.nuget/packages/microsoft.extensions.dependencymodel/8.0.2/microsoft.extensions.dependencymodel.8.0.2.nupkg.sha512",
@@ -36,7 +36,7 @@
     "/home/edgar/.nuget/packages/microsoft.extensions.logging/8.0.1/microsoft.extensions.logging.8.0.1.nupkg.sha512",
     "/home/edgar/.nuget/packages/microsoft.extensions.logging.abstractions/8.0.2/microsoft.extensions.logging.abstractions.8.0.2.nupkg.sha512",
     "/home/edgar/.nuget/packages/microsoft.extensions.options/8.0.2/microsoft.extensions.options.8.0.2.nupkg.sha512",
-    "/home/edgar/.nuget/packages/microsoft.extensions.primitives/9.0.0/microsoft.extensions.primitives.9.0.0.nupkg.sha512",
+    "/home/edgar/.nuget/packages/microsoft.extensions.primitives/8.0.0/microsoft.extensions.primitives.8.0.0.nupkg.sha512",
     "/home/edgar/.nuget/packages/microsoft.identitymodel.abstractions/8.23.0/microsoft.identitymodel.abstractions.8.23.0.nupkg.sha512",
     "/home/edgar/.nuget/packages/microsoft.identitymodel.jsonwebtokens/8.23.0/microsoft.identitymodel.jsonwebtokens.8.23.0.nupkg.sha512",
     "/home/edgar/.nuget/packages/microsoft.identitymodel.logging/8.23.0/microsoft.identitymodel.logging.8.23.0.nupkg.sha512",
@@ -60,16 +60,5 @@
     "/home/edgar/.nuget/packages/system.text.encoding.codepages/6.0.0/system.text.encoding.codepages.6.0.0.nupkg.sha512",
     "/home/edgar/.nuget/packages/system.threading.channels/6.0.0/system.threading.channels.6.0.0.nupkg.sha512"
   ],
-  "logs": [
-    {
-      "code": "NU1603",
-      "level": "Warning",
-      "warningLevel": 1,
-      "message": "Infrastructure depends on Microsoft.Extensions.Configuration (>= 8.0.2) but Microsoft.Extensions.Configuration 8.0.2 was not found. An approximate best match of Microsoft.Extensions.Configuration 9.0.0 was resolved.",
-      "libraryId": "Microsoft.Extensions.Configuration",
-      "targetGraphs": [
-        "net8.0"
-      ]
-    }
-  ]
+  "logs": []
 }
