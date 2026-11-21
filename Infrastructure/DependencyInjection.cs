@@ -10,6 +10,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Infrastructure.Persistence.Repositories;
+using System.Text;
 
 
 namespace CardZone.Infrastructure;
@@ -33,6 +34,19 @@ public static class DependencyInjection
                 opts.AccessTokenMinutes = int.TryParse(configuration["Jwt:AccessTokenMinutes"], out var min) ? min : 15;
                 opts.RefreshTokenDays = int.TryParse(configuration["Jwt:RefreshTokenDays"], out var days) ? days : 7;
             });
+
+        services.AddOptions<JwtOptions>()
+            .BindConfiguration(JwtOptions.SectionName)
+            .Validate(
+                o => !string.IsNullOrWhiteSpace(o.SecretKey) && Encoding.UTF8.GetByteCount(o.SecretKey) >= 32,
+                "Error crítico de seguridad: 'Jwt:SecretKey' no está configurado o tiene menos de 32 bytes.")
+            .Validate(
+                o => o.AccessTokenMinutes is > 0 and <= 60,
+                "Jwt:AccessTokenMinutes debe estar entre 1 y 60 minutos.")
+            .Validate(
+                o => o.RefreshTokenDays is > 0 and <= 30,
+                "Jwt:RefreshTokenDays debe estar entre 1 y 30 días.")
+            .ValidateOnStart();
 
 
         services.AddIdentityCore<ApplicationUser>(options =>
