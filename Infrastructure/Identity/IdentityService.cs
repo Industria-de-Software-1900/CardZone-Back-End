@@ -69,4 +69,76 @@ public class IdentityService : IIdentityService
 
         return (true, nuevoUsuario.Id, Array.Empty<string>());
     }
+
+        public async Task<UsuarioAutenticadoDto?> AutenticarAsync(
+        string usuarioOCorreo,
+        string contrasena,
+        CancellationToken cancellationToken = default)
+    {
+        var normalizadoEmail = _userManager.NormalizeEmail(usuarioOCorreo);
+        var normalizadoUser = _userManager.NormalizeName(usuarioOCorreo);
+
+        var usuario = await _userManager.Users.FirstOrDefaultAsync(
+            u => u.NormalizedEmail == normalizadoEmail
+            || u.NormalizedUserName == normalizadoUser
+            || u.NombreUsuario == usuarioOCorreo,
+            cancellationToken);
+
+        if (usuario is null)
+        {
+            return null;
+        }
+
+        // Si la cuenta está bloqueada (15 min tras 5 intentos fallidos), rechaza sin validar contraseña
+        if (await _userManager.IsLockedOutAsync(usuario))
+        {
+            return null;
+        }
+
+        var passwordValido = await _userManager.CheckPasswordAsync(usuario, contrasena);
+        if (!passwordValido)
+        {
+            await _userManager.AccessFailedAsync(usuario);
+            return null;
+        }
+
+        if (usuario.AccessFailedCount > 0)
+        {
+            await _userManager.ResetAccessFailedCountAsync(usuario);
+        }
+
+        var roles = await _userManager.GetRolesAsync(usuario);
+
+        return new UsuarioAutenticadoDto(
+            usuario.Id,
+            usuario.NombreUsuario,
+            usuario.Email!,
+            roles.ToList()
+        );
+    }
+
+    public async Task<UsuarioAutenticadoDto?> ObtenerPorIdAsync(
+        Guid usuarioId,
+        CancellationToken cancellationToken = default)
+    {
+        var usuario = await _userManager.Users
+            .FirstOrDefaultAsync(u => u.Id == usuarioId, cancellationToken);
+
+        if (usuario is null)
+        {
+            return null;
+        }
+
+        var roles = await _userManager.GetRolesAsync(usuario);
+
+        return new UsuarioAutenticadoDto(
+            usuario.Id,
+            usuario.NombreUsuario,
+            usuario.Email!,
+            roles.ToList()
+        );
+    }
+
+    
+
 }

@@ -2,6 +2,13 @@ using System;
 
 namespace Application.Common.Interfaces;
 
+public record UsuarioAutenticadoDto(
+    Guid Id,
+    string NombreUsuario,
+    string Correo,
+    IReadOnlyList<string> Roles
+);
+
 public interface IIdentityService
 {
     Task<bool> ExisteNombreUsuarioAsync(string nombreUsuario, CancellationToken cancellationToken = default);
@@ -14,5 +21,15 @@ public interface IIdentityService
         string ciudad,
         string? telefono,
         string rol,
+        CancellationToken cancellationToken = default);
+
+    Task<UsuarioAutenticadoDto?> AutenticarAsync(
+        string usuarioCorreo,
+        string contrasena,
+        CancellationToken cancellationToken = default);
+
+    
+    Task<UsuarioAutenticadoDto> ObtenerPorIdAsync(
+        Guid usuarioId,
         CancellationToken cancellationToken = default);
 }

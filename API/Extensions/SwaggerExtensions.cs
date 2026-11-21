@@ -1,4 +1,5 @@
 using System.Reflection;
+using Application.Features.Cuentas.DTOs;
 using Swashbuckle.AspNetCore.Filters;
 
 namespace CardZone.API.Extensions;
@@ -12,6 +13,11 @@ public class RegistroRequestExample : IExamplesProvider<RegistroRequest>
         Ciudad: "Tegucigalpa",
         Telefono: "+50499887766"
     );
+}
+
+public class LoginRequestExample : IExamplesProvider<LoginRequest>
+{
+    public LoginRequest GetExamples() => new("PokeMaster99", "Password123");
 }
 
 public static class SwaggerExtensions
