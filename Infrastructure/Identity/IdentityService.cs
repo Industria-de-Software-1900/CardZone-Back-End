@@ -1,5 +1,6 @@
 using Application.Common.Interfaces;
 using Core.Enums;
+using Core.Exceptions;
 using Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -105,6 +106,15 @@ public class IdentityService : IIdentityService
         if (usuario.AccessFailedCount > 0)
         {
             await _userManager.ResetAccessFailedCountAsync(usuario);
+        }
+        if (await _userManager.IsLockedOutAsync(usuario))
+        {
+            var finBloqueo = await _userManager.GetLockoutEndDateAsync(usuario);
+            var segundos = finBloqueo.HasValue
+                ? Math.Max(1, (int)Math.Ceiling((finBloqueo.Value - DateTimeOffset.UtcNow).TotalSeconds))
+                : 900;
+
+            throw new AccountLockedException(segundos);
         }
 
         var roles = await _userManager.GetRolesAsync(usuario);
