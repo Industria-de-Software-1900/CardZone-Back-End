@@ -28,3 +28,16 @@ if (app.Environment.IsDevelopment())
 
 app.MapControllers();
 app.Run();
+
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("Politica de Front", policy =>
+    {
+        policy.WithOrigins("http://localhost:8081") //CAMBIAR A PUERTO LOCAL
+            .AllowAnyMethod()
+            .AllowAnyHeader();
+    });
+});
+
+//impplementamos politicas de CORS
+app.UseCors("Politica de Front");
