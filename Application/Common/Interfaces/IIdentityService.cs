@@ -32,4 +32,16 @@ public interface IIdentityService
     Task<UsuarioAutenticadoDto> ObtenerPorIdAsync(
         Guid usuarioId,
         CancellationToken cancellationToken = default);
+
+    Task<(bool UsuarioExiste, string NombreUsuario, string TokenCodificado)> GenerarTokenRestablecimientoAsync(
+        string correo,
+        CancellationToken cancellationToken = default
+    );
+
+    Task<(bool UsuarioExiste, string NombreUsuario, string TokenCodificado)> GenerarTokenRestablecimientoAsync(
+        string correo,
+        string tokenCodificado,
+        string nuevaContrasena,
+        CancellationToken cancellationToken = default
+    );
 }
