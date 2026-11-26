@@ -2,7 +2,7 @@ using System;
 
 namespace Application.Features.Cuentas.DTOs;
 
-public record RestablecerContrsenaRequest(
+public record RestablecerContrasenaRequest(
     string Correo,
     string Token,
     string NuevaContrasena

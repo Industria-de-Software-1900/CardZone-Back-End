@@ -11,6 +11,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Infrastructure.Persistence.Repositories;
 using System.Text;
+using Application.Common.Options;
+using Infrastructure.Notifications;
 
 
 namespace CardZone.Infrastructure;
@@ -70,8 +72,14 @@ public static class DependencyInjection
         services.AddScoped<IJwtGenerator, GeneradorJwt>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
 
+        services.Configure<CorreoOptions>(configuration.GetSection(CorreoOptions.SectionName));
 
-        
+        services.AddOptions<RecuperacionContrasenaOptions>()
+            .BindConfiguration(RecuperacionContrasenaOptions.SectionName)
+            .Validate(
+                o => Uri.TryCreate(o.FrontendBaseUrl, UriKind.Absolute, out _),
+                "Correo:FrontendBaseUrl debe ser una URL absoluta válida (ej. http://localhost:5000).")
+            .ValidateOnStart();
 
         return services;
     }

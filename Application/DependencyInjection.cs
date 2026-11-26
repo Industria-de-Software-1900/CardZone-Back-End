@@ -22,6 +22,8 @@ public static class DependencyInjection
         services.AddScoped<IIniciarSesion, IniciarSesion>();
         services.AddScoped<IRefrescarToken, RefrescarToken>();
         services.AddScoped<ICerrarSesion, CerrarSesion>();
+        services.AddScoped<ISolicitarRecuperacionContrasena, SolicitarRecuperacionContrasena>();
+        services.AddScoped<IRestablecerContrasena, RestablecerContrasena>();
         return services;
     }
 }
