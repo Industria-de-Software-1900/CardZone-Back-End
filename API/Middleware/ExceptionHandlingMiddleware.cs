@@ -38,6 +38,19 @@ public class ExceptionHandlingMiddleware
             context.Response.StatusCode = StatusCodes.Status400BadRequest;
             await context.Response.WriteAsJsonAsync(problem);
         }
+        catch (AccountLockedException ex)
+        {
+            var problem = new ProblemDetails
+            {
+                Status = StatusCodes.Status429TooManyRequests,
+                Title = "Cuenta bloqueada temporalmente",
+                Detail = ex.Message,
+                Instance = context.Request.Path
+            };
+            problem.Extensions["segundosRestantes"]= ex.SegundosRestantes;
+            context.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+            await context.Response.WriteAsJsonAsync(problem);
+        }
         catch (ConflictException ex)
         {
             var errores = new Dictionary<string, string[]>
@@ -82,6 +95,8 @@ public class ExceptionHandlingMiddleware
             context.Response.StatusCode = StatusCodes.Status400BadRequest;
             await context.Response.WriteAsJsonAsync(problem);
         }
+        
+
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error no controlado en {Path}", context.Request.Path);

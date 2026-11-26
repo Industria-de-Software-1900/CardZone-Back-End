@@ -13,12 +13,22 @@ builder.Services
 
 builder.Services.AddControllers();
 
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("Politica de Front", policy =>
+    {
+        policy.WithOrigins("http://localhost:8081")
+            .AllowAnyMethod()
+            .AllowAnyHeader();
+    });
+});
+
 var app = builder.Build();
 
 app.UseMiddleware<ExceptionHandlingMiddleware>();
+app.UseCors("Politica de Front");
 app.UseAuthentication();
 app.UseAuthorization();
-app.MapControllers();
 
 if (app.Environment.IsDevelopment())
 {
