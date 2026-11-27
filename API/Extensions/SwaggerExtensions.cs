@@ -41,4 +41,18 @@ public static class SwaggerExtensions
 
         return services;
     }
+
+    public class RecuperarContrasenaRequestExample : IExamplesProvider<RecuperarContrasenaRequest>
+    {
+        public RecuperarContrasenaRequest GetExamples() => new("pokemaster@cardzone.test");
+    }
+
+    public class RestablecerContrasenaRequestExample : IExamplesProvider<RestablecerContrasenaRequest>
+    {
+        public RestablecerContrasenaRequest GetExamples() => new(
+            Correo: "pokemaster@cardzone.test",
+            Token: "CfDJ8N...token_recibido_en_el_enlace",
+            NuevaContrasena: "NuevaPassword123"
+        );
+    }
 }

@@ -4,7 +4,7 @@ using FluentValidation;
 
 namespace Application.Features.Cuentas.Validators;
 
-public class RestablecerContrasenaRequestValidator : AbstractValidator<RestablecerContrsenaRequest>
+public class RestablecerContrasenaRequestValidator : AbstractValidator<RestablecerContrasenaRequest>
 {
     public RestablecerContrasenaRequestValidator()
     {
