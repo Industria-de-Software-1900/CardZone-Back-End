@@ -1,9 +1,11 @@
 using Application.Features.Cards.DTOs;
 using Application.Features.Cuentas.DTOs;
 using Application.Features.Cuentas.Interfaces;
+using Application.Features.Cuentas.Services;
 using CardZone.API.Extensions;
 using Microsoft.AspNetCore.Mvc;
 using Swashbuckle.AspNetCore.Filters;
+using static CardZone.API.Extensions.SwaggerExtensions;
 
 namespace CardZone.API.Controllers;
 
@@ -76,5 +78,33 @@ public class AuthController : ControllerBase
         return NoContent();
     }
 
+    [HttpPost("recuperar")]
+    [SwaggerRequestExample(typeof(RecuperarContrasenaRequest), typeof(RecuperarContrasenaRequestExample))]
+    [ProducesResponseType(typeof(MensajeOperacionResponse), StatusCodes.Status202Accepted)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<MensajeOperacionResponse>> Recuperar(
+        [FromBody] RecuperarContrasenaRequest request,
+        [FromServices] ISolicitarRecuperacionContrasena solicitarRecuperacion,
+        CancellationToken cancellationToken)
+    {
+        await solicitarRecuperacion.EjecutarAsync(request, cancellationToken);
+        return Accepted(new MensajeOperacionResponse(
+            "Si el correo electrónico está registrado, recibirás un enlace para restablecer tu contraseña."));
+    }
+
+    [HttpPost("restablecer")]
+    [SwaggerRequestExample(typeof(RestablecerContrasenaRequest), typeof(RestablecerContrasenaRequestExample))]
+    [ProducesResponseType(typeof(MensajeOperacionResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<MensajeOperacionResponse>> Restablecer(
+        [FromBody] RestablecerContrasenaRequest request,
+        [FromServices] IRestablecerContrasena restablecerContrasena,
+        CancellationToken cancellationToken)
+    {
+        await restablecerContrasena.EjecutarAsync(request, cancellationToken);
+        return Ok(new MensajeOperacionResponse(
+            "Contraseña restablecida correctamente. Ya puedes iniciar sesión con tu nueva contraseña."));
+    }
 
 }

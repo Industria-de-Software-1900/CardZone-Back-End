@@ -29,7 +29,19 @@ public interface IIdentityService
         CancellationToken cancellationToken = default);
 
     
-    Task<UsuarioAutenticadoDto> ObtenerPorIdAsync(
+    Task<UsuarioAutenticadoDto?> ObtenerPorIdAsync(
         Guid usuarioId,
         CancellationToken cancellationToken = default);
+
+    Task<(bool UsuarioExiste, string NombreUsuario, string TokenCodificado)> GenerarTokenRestablecimientoAsync(
+        string correo,
+        CancellationToken cancellationToken = default
+    );
+
+    Task<(bool Exitoso, Guid UsuarioId, IReadOnlyList<string> Errores)> RestablecerContrasenaAsync(
+        string correo,
+        string tokenCodificado,
+        string nuevaContrasena,
+        CancellationToken cancellationToken = default
+    );
 }

@@ -3,7 +3,9 @@ using Core.Enums;
 using Core.Exceptions;
 using Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
+using System.Text;
 
 namespace CardZone.Infrastructure.Identity;
 
@@ -149,6 +151,65 @@ public class IdentityService : IIdentityService
         );
     }
 
-    
+    public async Task<(bool UsuarioExiste, string NombreUsuario, string TokenCodificado)> GenerarTokenRestablecimientoAsync(
+        string correo,
+        CancellationToken cancellationToken = default)
+    {
+        var normalizadoEmail = _userManager.NormalizeEmail(correo);
+        var usuario = await _userManager.Users
+            .FirstOrDefaultAsync(u => u.NormalizedEmail == normalizadoEmail, cancellationToken);
+
+        if (usuario is null)
+            return (false, string.Empty, string.Empty);
+
+        var tokenRaw = await _userManager.GeneratePasswordResetTokenAsync(usuario);
+        var tokenCodificado = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(tokenRaw));
+
+        return (true, usuario.NombreUsuario, tokenCodificado);
+    }
+
+    public async Task<(bool Exitoso, Guid UsuarioId, IReadOnlyList<string> Errores)> RestablecerContrasenaAsync(
+        string correo,
+        string tokenCodificado,
+        string nuevaContrasena,
+        CancellationToken cancellationToken = default)
+    {
+        var normalizadoEmail = _userManager.NormalizeEmail(correo);
+        var usuario = await _userManager.Users
+            .FirstOrDefaultAsync(u => u.NormalizedEmail == normalizadoEmail, cancellationToken);
+
+        if (usuario is null)
+            return (false, Guid.Empty, ["El enlace de restablecimiento es inválido o ha expirado."]);
+
+        string tokenRaw;
+        try
+        {
+            var bytes = WebEncoders.Base64UrlDecode(tokenCodificado);
+            tokenRaw = Encoding.UTF8.GetString(bytes);
+        }
+        catch (FormatException)
+        {
+            return (false, Guid.Empty, ["El enlace de restablecimiento es inválido o ha expirado."]);
+        }
+
+        var resultado = await _userManager.ResetPasswordAsync(usuario, tokenRaw, nuevaContrasena);
+        if (!resultado.Succeeded)
+        {
+            var errores = resultado.Errors.Select(e =>
+                e.Code == nameof(IdentityErrorDescriber.InvalidToken)
+                    ? "El enlace de restablecimiento es inválido o ha expirado."
+                    : e.Description).ToList();
+
+            return (false, Guid.Empty, errores);
+        }
+
+        if (await _userManager.IsLockedOutAsync(usuario))
+        {
+            await _userManager.SetLockoutEndDateAsync(usuario, null);
+            await _userManager.ResetAccessFailedCountAsync(usuario);
+        }
+
+        return (true, usuario.Id, []);
+    }
 
 }
