@@ -7,6 +7,9 @@ using CardZone.Application.Features.Catalogos.Interfaces;
 using CardZone.Application.Features.Cuentas.Services;
 using CardZone.Application.Features.Catalogos.Services;
 using Application.Features.Cuentas.Services;
+using Application.Features.Usuarios.Validators;
+using Application.Features.Usuarios.Interfaces;
+using Application.Features.Usuarios.Services;
 
 
 namespace CardZone.Application;
@@ -24,6 +27,12 @@ public static class DependencyInjection
         services.AddScoped<ICerrarSesion, CerrarSesion>();
         services.AddScoped<ISolicitarRecuperacionContrasena, SolicitarRecuperacionContrasena>();
         services.AddScoped<IRestablecerContrasena, RestablecerContrasena>();
+        
+        services.AddScoped<IValidadorImagenPerfil, ValidadorImagenPerfil>();
+        services.AddScoped<IObtenerPerfilPublico, ObtenerPerfilPublico>();
+        services.AddScoped<IActualizarPerfilPropio, ActualizarPerfilPropio>();
+        services.AddScoped<IActualizarFotoPerfil, ActualizarFotoPerfil>();
+        
         return services;
     }
 }

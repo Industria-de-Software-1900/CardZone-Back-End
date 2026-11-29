@@ -12,6 +12,8 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
     public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
 
     public DbSet<CodigoVerificacion> CodigosVerificacion => Set<CodigoVerificacion>();
+    public DbSet<Publicacion> Publicaciones => Set<Publicacion>();
+    public DbSet<FotoPublicacion> FotosPublicacion => Set<FotoPublicacion>();
 
     public async Task ExecuteInTransactionAsync(
         Func<CancellationToken, Task> operation,
