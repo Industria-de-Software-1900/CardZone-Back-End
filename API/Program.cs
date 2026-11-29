@@ -1,3 +1,5 @@
+using API.Services;
+using Application.Common.Interfaces;
 using CardZone.API.Extensions;
 using CardZone.API.Middleware;
 using CardZone.Application;
@@ -35,6 +37,9 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI();
 }
+
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 
 app.MapControllers();
 app.Run();

@@ -1,5 +1,6 @@
 using Application.Common.Interfaces;
 using Application.Common.Options;
+using Application.Features.Usuarios.Interfaces;
 using CardZone.Infrastructure.Identity;
 using CardZone.Infrastructure.Persistence;
 using CardZone.Infrastructure.Services;
@@ -83,7 +84,8 @@ public static class DependencyInjection
         services.AddScoped<IJwtGenerator, GeneradorJwt>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<IServicioCorreo, SmtpServicioCorreo>();
-
+        services.AddScoped<IPerfilUsuarioReadRepository, PerfilUsuarioReadRepository>();
+        services.AddScoped<IPerfilUsuarioWriteService, PerfilUsuarioWriteService>();
         return services;
     }
 }

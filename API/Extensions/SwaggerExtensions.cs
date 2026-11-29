@@ -1,5 +1,6 @@
 using System.Reflection;
 using Application.Features.Cuentas.DTOs;
+using Application.Features.Usuarios.DTOs;
 using Swashbuckle.AspNetCore.Filters;
 
 namespace CardZone.API.Extensions;
@@ -55,4 +56,13 @@ public static class SwaggerExtensions
             NuevaContrasena: "NuevaPassword123"
         );
     }
+
+    public class ActualizarPerfilRequestExample : IExamplesProvider<ActualizarPerfilRequest>
+{
+    public ActualizarPerfilRequest GetExamples() => new(
+        NombreUsuario: "PokeMaster99",
+        Ciudad: "Tegucigalpa",
+        Descripcion: "Coleccionista de Pokémon TCG y One Piece en Honduras."
+    );
+}
 }
