@@ -6,7 +6,7 @@ namespace Core.Entities;
 public class CodigoVerificacion : BaseEntity
 {
     public Guid UsuarioId{get ; private set;}
-    public CanalVerificacion Canal {get; private set;}
+    public CanalVerificacion Canal {get; private set;} // Observacion: public string Canal { get; set; } = string.Empty; // "Correo" | "Telefono"
     public string CodigoHash {get; private set;} = string.Empty;
     public short Intentos {get; private set;}
     public DateTimeOffset CreadoEn {get; private set;}
