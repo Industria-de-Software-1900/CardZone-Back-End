@@ -10,6 +10,8 @@ using Application.Features.Cuentas.Services;
 using Application.Features.Usuarios.Validators;
 using Application.Features.Usuarios.Interfaces;
 using Application.Features.Usuarios.Services;
+using Application.Features.Verificacion.Interfaces;
+using Application.Features.Verificacion.Services;
 
 
 namespace CardZone.Application;
@@ -32,7 +34,10 @@ public static class DependencyInjection
         services.AddScoped<IObtenerPerfilPublico, ObtenerPerfilPublico>();
         services.AddScoped<IActualizarPerfilPropio, ActualizarPerfilPropio>();
         services.AddScoped<IActualizarFotoPerfil, ActualizarFotoPerfil>();
-        
+        services.AddSingleton<IHasherCodigoVerificacion, HasherCodigoVerificacion>();
+        services.AddScoped<IEstrategiaEnvioVerificacion, EstrategiaEnvioCorreo>();
+        services.AddScoped<IEstrategiaEnvioVerificacion, EstrategiaEnvioTelefono>();
+        services.AddScoped<IVerificarContacto, VerificarContacto>();
         return services;
     }
 }

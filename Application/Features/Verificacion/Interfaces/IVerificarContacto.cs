@@ -5,6 +5,9 @@ namespace Application.Features.Verificacion.Interfaces;
 
 public interface IVerificarContacto
 {
+    Task<EstadoVerificacionResponse> ObtenerEstadoAsync(
+        CancellationToken cancellationToken = default);
+
     Task<EnviarCodigoVerificacionResponse> EnviarCodigoAsync(
         string canalRuta,
         EnviarCodigoVerificacionRequest? request,

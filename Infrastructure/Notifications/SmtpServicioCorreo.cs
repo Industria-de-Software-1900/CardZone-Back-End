@@ -68,4 +68,37 @@ public class SmtpServicioCorreo : IServicioCorreo
 
         await cliente.SendMailAsync(mensaje, cancellationToken);
     }
+
+    public async Task EnviarCorreoAsync(
+        string correoDestino,
+        string asunto,
+        string cuerpoHtml,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(_options.SmtpHost))
+        {
+            _logger.LogWarning(
+                "[DEV - CORREO SIMULADO] Para: {Correo} | Asunto: {Asunto}",
+                correoDestino,
+                asunto);
+            return;
+        }
+
+        using var cliente = new SmtpClient(_options.SmtpHost, _options.SmtpPort)
+        {
+            EnableSsl = _options.UsarSsl,
+            Credentials = new NetworkCredential(_options.SmtpUsuario, _options.SmtpContrasena)
+        };
+
+        using var mensaje = new MailMessage
+        {
+            From = new MailAddress(_options.RemitenteCorreo, _options.RemitenteNombre),
+            Subject = asunto,
+            Body = cuerpoHtml,
+            IsBodyHtml = true
+        };
+        mensaje.To.Add(correoDestino);
+
+        await cliente.SendMailAsync(mensaje, cancellationToken);
+    }
 }
