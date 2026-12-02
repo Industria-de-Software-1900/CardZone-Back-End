@@ -1,7 +1,6 @@
 using Core.Exceptions;
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
-
 namespace CardZone.API.Middleware;
 
 public class ExceptionHandlingMiddleware
@@ -96,6 +95,40 @@ public class ExceptionHandlingMiddleware
             await context.Response.WriteAsJsonAsync(problem);
         }
         
+        catch (NotFoundException ex)
+        {
+            _logger.LogWarning("Recurso no encontrado en {Path}: {Message}", context.Request.Path, ex.Message);
+
+            context.Response.StatusCode = StatusCodes.Status404NotFound;
+            context.Response.ContentType = "application/problem+json";
+
+            var problem = new ProblemDetails
+            {
+                Status = StatusCodes.Status404NotFound,
+                Title = "Recurso no encontrado",
+                Detail = ex.Message,
+                Instance = context.Request.Path
+            };
+
+            await context.Response.WriteAsJsonAsync(problem);
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            _logger.LogWarning("Acceso no autorizado en {Path}: {Message}", context.Request.Path, ex.Message);
+
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            context.Response.ContentType = "application/problem+json";
+
+            var problem = new ProblemDetails
+            {
+                Status = StatusCodes.Status401Unauthorized,
+                Title = "No autorizado",
+                Detail = ex.Message,
+                Instance = context.Request.Path
+            };
+
+            await context.Response.WriteAsJsonAsync(problem);
+        }
 
         catch (Exception ex)
         {

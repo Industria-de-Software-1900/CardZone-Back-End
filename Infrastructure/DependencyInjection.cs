@@ -8,6 +8,7 @@ using Infrastructure.Identity;
 using Infrastructure.Notifications;
 using Infrastructure.Persistence;
 using Infrastructure.Persistence.Repositories;
+using Infrastructure.Storage;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -86,6 +87,9 @@ public static class DependencyInjection
         services.AddScoped<IServicioCorreo, SmtpServicioCorreo>();
         services.AddScoped<IPerfilUsuarioReadRepository, PerfilUsuarioReadRepository>();
         services.AddScoped<IPerfilUsuarioWriteService, PerfilUsuarioWriteService>();
+
+        services.Configure<AlmacenamientoOptions>(configuration.GetSection(AlmacenamientoOptions.SectionName));
+        services.AddScoped<IAlmacenamientoArchivos, AlmacenamientoArchivosLocal>();
         return services;
     }
 }
