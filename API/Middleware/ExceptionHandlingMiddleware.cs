@@ -130,6 +130,26 @@ public class ExceptionHandlingMiddleware
             await context.Response.WriteAsJsonAsync(problem);
         }
 
+
+        catch (TooManyRequestsException ex)
+        {
+            _logger.LogWarning("Límite de reenvío alcanzado en {Path}: {Message}", context.Request.Path, ex.Message);
+
+            context.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+            context.Response.Headers.RetryAfter = ex.SegundosRestantes.ToString();
+            context.Response.ContentType = "application/problem+json";
+
+            var problem = new ProblemDetails
+            {
+                Status = StatusCodes.Status429TooManyRequests,
+                Title = "Demasiadas solicitudes",
+                Detail = ex.Message,
+                Instance = context.Request.Path
+            };
+
+            await context.Response.WriteAsJsonAsync(problem);
+        }
+
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error no controlado en {Path}", context.Request.Path);

@@ -9,4 +9,5 @@ public interface IServicioCorreo
         string nombreUsuario, 
         string enlaceRestablecimiento,
         CancellationToken cancellationToken = default);
+    Task EnviarCorreoAsync(string destinatario, string asunto, string cuerpoHtml, CancellationToken cancellationToken = default);
 }

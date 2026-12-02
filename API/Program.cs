@@ -1,9 +1,11 @@
+using API.Authorization;
 using API.Services;
 using Application.Common.Interfaces;
 using CardZone.API.Extensions;
 using CardZone.API.Middleware;
 using CardZone.Application;
 using CardZone.Infrastructure;
+using Microsoft.AspNetCore.Authorization;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -27,7 +29,15 @@ builder.Services.AddCors(options =>
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
-
+builder.Services.AddScoped<IAuthorizationHandler, ContactoVerificadoHandler>();
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("ContactoVerificado", policy =>
+    {
+        policy.RequireAuthenticatedUser();
+        policy.AddRequirements(new ContactoVerificadoRequirement());
+    });
+});
 var app = builder.Build();
 
 app.UseMiddleware<ExceptionHandlingMiddleware>();

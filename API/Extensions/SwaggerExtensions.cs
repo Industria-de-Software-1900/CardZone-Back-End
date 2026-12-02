@@ -1,6 +1,7 @@
 using System.Reflection;
 using Application.Features.Cuentas.DTOs;
 using Application.Features.Usuarios.DTOs;
+using Application.Features.Verificacion.DTOs;
 using Swashbuckle.AspNetCore.Filters;
 
 namespace CardZone.API.Extensions;
@@ -58,11 +59,65 @@ public static class SwaggerExtensions
     }
 
     public class ActualizarPerfilRequestExample : IExamplesProvider<ActualizarPerfilRequest>
-{
-    public ActualizarPerfilRequest GetExamples() => new(
-        NombreUsuario: "PokeMaster99",
-        Ciudad: "Tegucigalpa",
-        Descripcion: "Coleccionista de Pokémon TCG y One Piece en Honduras."
+    {
+        public ActualizarPerfilRequest GetExamples() => new(
+            NombreUsuario: "PokeMaster99",
+            Ciudad: "Tegucigalpa",
+            Descripcion: "Coleccionista de Pokémon TCG y One Piece en Honduras."
+        );
+    }
+
+    public class EnviarCodigoVerificacionRequestExample : IExamplesProvider<EnviarCodigoVerificacionRequest>
+    {
+        public EnviarCodigoVerificacionRequest GetExamples() => new(
+            Telefono: "+504 9988-7766"
+        );
+    }
+
+    public class ConfirmarCodigoVerificacionRequestExample : IExamplesProvider<ConfirmarCodigoVerificacionRequest>
+    {
+        public ConfirmarCodigoVerificacionRequest GetExamples() => new(
+            Codigo: "482910"
+        );
+    }
+
+    public class EstadoVerificacionResponseExample : IExamplesProvider<EstadoVerificacionResponse>
+    {
+    public EstadoVerificacionResponse GetExamples() => new(
+        EmailEnmascarado: "us***@cardzone.test",
+        CorreoVerificado: true,
+        TelefonoEnmascarado: "*********0008",
+        TelefonoVerificado: false,
+        PuedePublicarYComprar: false
     );
 }
+    
+    public class EnviarCodigoVerificacionResponseExample : IExamplesProvider<EnviarCodigoVerificacionResponse>
+    {
+        public EnviarCodigoVerificacionResponse GetExamples() => new(
+            Canal: "Telefono",
+            DestinoEnmascarado: "*********0008",
+            ExpiraEn: DateTimeOffset.UtcNow.AddMinutes(10),
+            ReintentoDisponibleEnSegundos: 60
+        );
+    }
+
+    public class ConfirmarCodigoVerificacionResponseExample : IExamplesProvider<ConfirmarCodigoVerificacionResponse>
+    {
+        public ConfirmarCodigoVerificacionResponse GetExamples() => new(
+            Canal: "Telefono",
+            Verificado: true,
+            CorreoVerificado: true,
+            TelefonoVerificado: true,
+            PuedePublicarYComprar: true
+        );
+    }
+
+    public class EstadoHabilitadoResponseExample : IExamplesProvider<EstadoHabilitadoResponse>
+    {
+        public EstadoHabilitadoResponse GetExamples() => new(
+            Habilitado: true,
+            Mensaje: "Correo y teléfono verificados. Puedes publicar y comprar en CardZone."
+        );
+    }
 }

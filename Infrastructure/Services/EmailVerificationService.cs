@@ -29,7 +29,7 @@ public class EmailVerificationService : IVerificationService
         var codigoPlano = RandomNumberGenerator.GetInt32(100000, 999999).ToString();
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(codigoPlano))).ToLowerInvariant();
 
-        var entidad = CodigoVerificacion.CrearParaCorreo(usuarioId, hash, TimeSpan.FromMinutes(15));
+        var entidad = CodigoVerificacion.CrearParaCorreo(usuarioId, hash, DateTimeOffset.UtcNow, 15);
         _dbContext.CodigosVerificacion.Add(entidad);
         await _dbContext.SaveChangesAsync(cancellationToken);
 
