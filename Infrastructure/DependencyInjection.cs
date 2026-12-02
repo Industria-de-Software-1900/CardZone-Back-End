@@ -1,5 +1,6 @@
 using Application.Common.Interfaces;
 using Application.Common.Options;
+using Application.Features.Usuarios.Interfaces;
 using CardZone.Infrastructure.Identity;
 using CardZone.Infrastructure.Persistence;
 using CardZone.Infrastructure.Services;
@@ -7,6 +8,7 @@ using Infrastructure.Identity;
 using Infrastructure.Notifications;
 using Infrastructure.Persistence;
 using Infrastructure.Persistence.Repositories;
+using Infrastructure.Storage;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -83,7 +85,11 @@ public static class DependencyInjection
         services.AddScoped<IJwtGenerator, GeneradorJwt>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<IServicioCorreo, SmtpServicioCorreo>();
+        services.AddScoped<IPerfilUsuarioReadRepository, PerfilUsuarioReadRepository>();
+        services.AddScoped<IPerfilUsuarioWriteService, PerfilUsuarioWriteService>();
 
+        services.Configure<AlmacenamientoOptions>(configuration.GetSection(AlmacenamientoOptions.SectionName));
+        services.AddScoped<IAlmacenamientoArchivos, AlmacenamientoArchivosLocal>();
         return services;
     }
 }
