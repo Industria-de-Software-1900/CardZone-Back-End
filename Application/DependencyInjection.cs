@@ -12,6 +12,8 @@ using Application.Features.Usuarios.Interfaces;
 using Application.Features.Usuarios.Services;
 using Application.Features.Verificacion.Interfaces;
 using Application.Features.Verificacion.Services;
+using Application.Features.Catalogos.Interfaces;
+using Application.Features.Catalogos.Services;
 
 
 namespace CardZone.Application;
@@ -38,6 +40,7 @@ public static class DependencyInjection
         services.AddScoped<IEstrategiaEnvioVerificacion, EstrategiaEnvioCorreo>();
         services.AddScoped<IEstrategiaEnvioVerificacion, EstrategiaEnvioTelefono>();
         services.AddScoped<IVerificarContacto, VerificarContacto>();
+        services.AddScoped<IObtenerCatalogosPublicacion, ObtenerCatalogosPublicacion>();
         return services;
     }
 }

@@ -501,3 +501,8 @@ API/obj/Debug/net8.0/API.csproj.AssemblyReference.cache
 Infrastructure/obj/project.nuget.cache
 Infrastructure/obj/Debug/net8.0/Infrastructure.assets.cache
 Infrastructure/obj/Debug/net8.0/Infrastructure.csproj.AssemblyReference.cache
+
+# Claude Code
+CLAUDE.md
+CLAUDE.local.md
+.claude/    
