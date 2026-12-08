@@ -14,6 +14,10 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
     public DbSet<CodigoVerificacion> CodigosVerificacion => Set<CodigoVerificacion>();
     public DbSet<Publicacion> Publicaciones => Set<Publicacion>();
     public DbSet<FotoPublicacion> FotosPublicacion => Set<FotoPublicacion>();
+    public DbSet<Categoria> Categorias => Set<Categoria>();
+    public DbSet<Juego> Juegos => Set<Juego>();
+    public DbSet<Plataforma> Plataformas => Set<Plataforma>();
+    public DbSet<GuiaCondicion> GuiaCondiciones => Set<GuiaCondicion>();
 
     public async Task ExecuteInTransactionAsync(
         Func<CancellationToken, Task> operation,

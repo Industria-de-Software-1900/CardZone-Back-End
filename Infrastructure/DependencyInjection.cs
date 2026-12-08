@@ -1,9 +1,11 @@
 using Application.Common.Interfaces;
 using Application.Common.Options;
+using Application.Features.Catalogos.Interfaces;
 using Application.Features.Usuarios.Interfaces;
 using CardZone.Infrastructure.Identity;
 using CardZone.Infrastructure.Persistence;
 using CardZone.Infrastructure.Services;
+using Infrastructure.Caching;
 using Infrastructure.Identity;
 using Infrastructure.Notifications;
 using Infrastructure.Persistence;
@@ -90,6 +92,11 @@ public static class DependencyInjection
 
         services.Configure<AlmacenamientoOptions>(configuration.GetSection(AlmacenamientoOptions.SectionName));
         services.AddScoped<IAlmacenamientoArchivos, AlmacenamientoArchivosLocal>();
+
+        services.AddMemoryCache();
+        services.AddScoped<ICatalogosPublicacionReadRepository, CatalogosPublicacionReadRepository>();
+        // Requiere que AddApplication() haya registrado IObtenerCatalogosPublicacion antes.
+        services.Decorar<IObtenerCatalogosPublicacion, ObtenerCatalogosPublicacionCacheado>();
         return services;
     }
 }
