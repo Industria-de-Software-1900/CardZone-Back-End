@@ -1,6 +1,7 @@
 using Application.Common.Interfaces;
 using Application.Common.Options;
 using Application.Features.Catalogos.Interfaces;
+using Application.Features.Publicaciones.Interfaces;
 using Application.Features.Usuarios.Interfaces;
 using Application.Features.Verificacion.Interfaces;
 using CardZone.Infrastructure.Identity;
@@ -100,6 +101,9 @@ public static class DependencyInjection
         services.AddScoped<ICatalogosPublicacionReadRepository, CatalogosPublicacionReadRepository>();
         // Requiere que AddApplication() haya registrado IObtenerCatalogosPublicacion antes.
         services.Decorar<IObtenerCatalogosPublicacion, ObtenerCatalogosPublicacionCacheado>();
+
+        services.AddScoped<IPublicacionWriteRepository, PublicacionWriteRepository>();
+        services.AddScoped<IAsignadorRolesUsuario, AsignadorRolesUsuario>();
         return services;
     }
 }

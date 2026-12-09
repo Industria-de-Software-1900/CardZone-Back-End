@@ -1,0 +1,8 @@
+namespace Core.Constants;
+
+/// <summary>Nombres de la tabla rol (02_seed_base.sql).</summary>
+public static class RolesUsuario
+{
+    public const string Comprador = "Comprador";
+    public const string Vendedor = "Vendedor";
+}

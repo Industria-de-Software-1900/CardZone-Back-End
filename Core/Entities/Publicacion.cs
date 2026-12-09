@@ -25,4 +25,6 @@ public class Publicacion
     public DateTimeOffset? EliminadoEn { get; set; }
 
     public ICollection<FotoPublicacion> Fotos { get; set; } = new List<FotoPublicacion>();
+    public DetalleTcg? DetalleTcg { get; set; }
+    public DetalleVideojuego? DetalleVideojuego { get; set; }
 }
