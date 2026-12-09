@@ -27,6 +27,7 @@ public class PublicacionesController : ControllerBase
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
     public async Task<ActionResult<CrearPublicacionResponse>> Crear(
         [FromBody] CrearPublicacionRequest request,
         CancellationToken cancellationToken)

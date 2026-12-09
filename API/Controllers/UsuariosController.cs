@@ -28,6 +28,21 @@ public class UsuariosController : ControllerBase
     }
 
     /// <summary>
+    /// Devuelve la cuenta del usuario autenticado con su plan y las publicaciones activas que le quedan (null = sin límite).
+    /// </summary>
+    [HttpGet("me")]
+    [Authorize]
+    [ProducesResponseType(typeof(MiCuentaResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<MiCuentaResponse>> ObtenerMiCuenta(
+        [FromServices] IObtenerMiCuenta obtenerMiCuenta,
+        CancellationToken cancellationToken)
+    {
+        var cuenta = await obtenerMiCuenta.EjecutarAsync(cancellationToken);
+        return Ok(cuenta);
+    }
+
+    /// <summary>
     /// Edita los datos públicos del perfil del usuario autenticado.
     /// </summary>
     [HttpPut("me")]

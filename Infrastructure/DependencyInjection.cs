@@ -103,6 +103,7 @@ public static class DependencyInjection
         services.Decorar<IObtenerCatalogosPublicacion, ObtenerCatalogosPublicacionCacheado>();
 
         services.AddScoped<IPublicacionWriteRepository, PublicacionWriteRepository>();
+        services.AddScoped<ICupoPublicacionesReadRepository, CupoPublicacionesReadRepository>();
         services.AddScoped<IAsignadorRolesUsuario, AsignadorRolesUsuario>();
         return services;
     }
