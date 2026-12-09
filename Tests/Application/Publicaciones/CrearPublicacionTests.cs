@@ -5,6 +5,9 @@ using Application.Features.Publicaciones.Services;
 using Application.Features.Publicaciones.Validators;
 using Core.Constants;
 using Core.Entities;
+using Core.Enums;
+using Core.Exceptions;
+using Core.Rules;
 using FluentAssertions;
 using FluentValidation;
 using Microsoft.Extensions.Time.Testing;
@@ -18,6 +21,7 @@ public class CrearPublicacionTests
     private static readonly DateTimeOffset Ahora = new(2026, 12, 8, 15, 0, 0, TimeSpan.Zero);
 
     private readonly Mock<IPublicacionWriteRepository> _writeRepoMock = new();
+    private readonly Mock<ICupoPublicacionesReadRepository> _cupoRepoMock = new();
     private readonly Mock<IIdentityService> _identityMock = new();
     private readonly Mock<IAsignadorRolesUsuario> _asignadorRolesMock = new();
     private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
@@ -36,6 +40,7 @@ public class CrearPublicacionTests
 
         _currentUserMock.Setup(c => c.ObtenerUsuarioIdObligatorio()).Returns(UsuarioId);
         ConRoles(RolesUsuario.Comprador);
+        ConCupo(PlanUsuario.Gratis, activas: 0);
 
         _unitOfWorkMock
             .Setup(u => u.ExecuteInTransactionAsync(It.IsAny<Func<CancellationToken, Task>>(), It.IsAny<CancellationToken>()))
@@ -49,6 +54,7 @@ public class CrearPublicacionTests
             validator,
             catalogos,
             _writeRepoMock.Object,
+            _cupoRepoMock.Object,
             _identityMock.Object,
             _asignadorRolesMock.Object,
             _unitOfWorkMock.Object,
@@ -63,6 +69,11 @@ public class CrearPublicacionTests
         _identityMock
             .Setup(i => i.ObtenerPorIdAsync(UsuarioId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new UsuarioAutenticadoDto(UsuarioId, "vendedor1", "vendedor1@cardzone.hn", roles));
+
+    private void ConCupo(PlanUsuario plan, int activas) =>
+        _cupoRepoMock
+            .Setup(r => r.ObtenerCupoAsync(UsuarioId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new CupoPublicacionesDto(plan, activas));
 
     private static readonly IReadOnlyList<FotoPublicacionRequest> FotosValidas =
     [
@@ -330,5 +341,43 @@ public class CrearPublicacionTests
         var errores = await PropiedadesConErrorAsync(CartaValida() with { Titulo = "", Ciudad = "" });
 
         errores.Should().Contain([nameof(CrearPublicacionRequest.Titulo), nameof(CrearPublicacionRequest.Ciudad)]);
+    }
+
+    // HU-02.5 Límite de publicaciones del plan Gratis
+
+    [Fact]
+    public async Task EjecutarAsync_PlanGratisConUnaActiva_PermiteLaSegunda()
+    {
+        ConCupo(PlanUsuario.Gratis, activas: 1);
+
+        var response = await _useCase.EjecutarAsync(CartaValida());
+
+        response.Id.Should().Be(Guardada().Id);
+        _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task EjecutarAsync_PlanGratisConDosActivas_LanzaLimitePlanSinGuardarNiAsignarRol()
+    {
+        ConCupo(PlanUsuario.Gratis, activas: 2);
+
+        var accion = () => _useCase.EjecutarAsync(CartaValida());
+
+        var error = await accion.Should().ThrowAsync<ReglaNegocioException>();
+        error.Which.Codigo.Should().Be(LimitePublicaciones.CodigoError);
+        _writeRepoMock.Verify(r => r.Agregar(It.IsAny<Publicacion>()), Times.Never);
+        _asignadorRolesMock.Verify(
+            a => a.AgregarRolAsync(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+        _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task EjecutarAsync_PlanProConCincoActivas_GuardaSinLimite()
+    {
+        ConCupo(PlanUsuario.Pro, activas: 5);
+
+        await _useCase.EjecutarAsync(CartaValida());
+
+        Guardada().VendedorId.Should().Be(UsuarioId);
     }
 }

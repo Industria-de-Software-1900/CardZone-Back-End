@@ -6,6 +6,7 @@ using Core.Constants;
 using Core.Entities;
 using Core.Enums;
 using Core.Exceptions;
+using Core.Rules;
 using FluentValidation;
 
 namespace Application.Features.Publicaciones.Services;
@@ -15,6 +16,7 @@ public class CrearPublicacion : ICrearPublicacion
     private readonly IValidator<CrearPublicacionRequest> _validator;
     private readonly IObtenerCatalogosPublicacion _catalogos;
     private readonly IPublicacionWriteRepository _writeRepository;
+    private readonly ICupoPublicacionesReadRepository _cupoRepository;
     private readonly IIdentityService _identityService;
     private readonly IAsignadorRolesUsuario _asignadorRoles;
     private readonly IUnitOfWork _unitOfWork;
@@ -25,6 +27,7 @@ public class CrearPublicacion : ICrearPublicacion
         IValidator<CrearPublicacionRequest> validator,
         IObtenerCatalogosPublicacion catalogos,
         IPublicacionWriteRepository writeRepository,
+        ICupoPublicacionesReadRepository cupoRepository,
         IIdentityService identityService,
         IAsignadorRolesUsuario asignadorRoles,
         IUnitOfWork unitOfWork,
@@ -34,6 +37,7 @@ public class CrearPublicacion : ICrearPublicacion
         _validator = validator;
         _catalogos = catalogos;
         _writeRepository = writeRepository;
+        _cupoRepository = cupoRepository;
         _identityService = identityService;
         _asignadorRoles = asignadorRoles;
         _unitOfWork = unitOfWork;
@@ -59,6 +63,10 @@ public class CrearPublicacion : ICrearPublicacion
 
         await _unitOfWork.ExecuteInTransactionAsync(async ct =>
         {
+            var cupo = await _cupoRepository.ObtenerCupoAsync(vendedorId, ct)
+                ?? throw new UnauthorizedException("El usuario autenticado no existe.");
+            LimitePublicaciones.ValidarNuevaActiva(cupo.Plan, cupo.Activas);
+
             if (debeSerVendedor)
                 await _asignadorRoles.AgregarRolAsync(vendedorId, RolesUsuario.Vendedor, ct);
 

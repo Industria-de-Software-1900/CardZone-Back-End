@@ -81,6 +81,20 @@ public class ExceptionHandlingMiddleware
             context.Response.StatusCode = StatusCodes.Status401Unauthorized;
             await context.Response.WriteAsJsonAsync(problem);
         }
+        catch (ReglaNegocioException ex)
+        {
+            var problem = new ProblemDetails
+            {
+                Status = StatusCodes.Status422UnprocessableEntity,
+                Title = "Regla de negocio incumplida",
+                Detail = ex.Message,
+                Instance = context.Request.Path
+            };
+            problem.Extensions["codigo"] = ex.Codigo;
+
+            context.Response.StatusCode = StatusCodes.Status422UnprocessableEntity;
+            await context.Response.WriteAsJsonAsync(problem);
+        }
         catch (DomainException ex)
         {
             var problem = new ProblemDetails

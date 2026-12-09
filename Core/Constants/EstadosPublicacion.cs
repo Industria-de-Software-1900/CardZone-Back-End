@@ -1,0 +1,18 @@
+namespace Core.Constants;
+
+/// <summary>
+/// Valores del CHECK de publicacion.estado.
+/// </summary>
+public static class EstadosPublicacion
+{
+    public const string Activa = "Activa";
+    public const string Pausada = "Pausada";
+    public const string EnNegociacion = "EnNegociacion";
+    public const string Vendida = "Vendida";
+    public const string Oculta = "Oculta";
+
+    /// <summary>
+    /// Estados que ocupan cupo del plan: la publicación sigue ofertada.
+    /// </summary>
+    public static readonly IReadOnlyList<string> CuentanParaLimite = [Activa, EnNegociacion];
+}

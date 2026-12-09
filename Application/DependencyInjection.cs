@@ -38,6 +38,7 @@ public static class DependencyInjection
         services.AddScoped<IObtenerPerfilPublico, ObtenerPerfilPublico>();
         services.AddScoped<IActualizarPerfilPropio, ActualizarPerfilPropio>();
         services.AddScoped<IActualizarFotoPerfil, ActualizarFotoPerfil>();
+        services.AddScoped<IObtenerMiCuenta, ObtenerMiCuenta>();
         services.AddSingleton<IHasherCodigoVerificacion, HasherCodigoVerificacion>();
         services.AddScoped<IEstrategiaEnvioVerificacion, EstrategiaEnvioCorreo>();
         services.AddScoped<IEstrategiaEnvioVerificacion, EstrategiaEnvioTelefono>();
