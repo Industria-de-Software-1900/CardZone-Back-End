@@ -1,3 +1,4 @@
+using Application.Common.DTOs;
 using Application.Features.Publicaciones.DTOs;
 using Application.Features.Publicaciones.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -34,5 +35,101 @@ public class PublicacionesController : ControllerBase
     {
         var response = await _crearPublicacion.EjecutarAsync(request, cancellationToken);
         return Created($"/api/v1/publicaciones/{response.Id}", response);
+    }
+
+    /// <summary>
+    /// Lista las publicaciones del usuario autenticado (sin las eliminadas), filtrando opcionalmente por estado.
+    /// </summary>
+    [HttpGet("mias")]
+    [Authorize]
+    [ProducesResponseType(typeof(PaginadoResponse<MiPublicacionResumenDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<PaginadoResponse<MiPublicacionResumenDto>>> ListarMias(
+        [FromQuery] MisPublicacionesQuery query,
+        [FromServices] IListarMisPublicaciones listarMisPublicaciones,
+        CancellationToken cancellationToken)
+    {
+        var resultado = await listarMisPublicaciones.EjecutarAsync(query, cancellationToken);
+        return Ok(resultado);
+    }
+
+    /// <summary>
+    /// Reemplaza los datos, fotos y precio de una publicación propia. La categoría no se puede cambiar.
+    /// </summary>
+    [HttpPut("{id:guid}")]
+    [Authorize]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Editar(
+        [FromRoute] Guid id,
+        [FromBody] EditarPublicacionRequest request,
+        [FromServices] IEditarPublicacion editarPublicacion,
+        CancellationToken cancellationToken)
+    {
+        await editarPublicacion.EjecutarAsync(id, request, cancellationToken);
+        return NoContent();
+    }
+
+    /// <summary>
+    /// Pausa una publicación propia activa.
+    /// </summary>
+    [HttpPost("{id:guid}/pausar")]
+    [Authorize]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Pausar(
+        [FromRoute] Guid id,
+        [FromServices] IPausarPublicacion pausarPublicacion,
+        CancellationToken cancellationToken)
+    {
+        await pausarPublicacion.EjecutarAsync(id, cancellationToken);
+        return NoContent();
+    }
+
+    /// <summary>
+    /// Reactiva una publicación propia pausada (respeta el límite del plan Gratis).
+    /// </summary>
+    [HttpPost("{id:guid}/reactivar")]
+    [Authorize]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> Reactivar(
+        [FromRoute] Guid id,
+        [FromServices] IReactivarPublicacion reactivarPublicacion,
+        CancellationToken cancellationToken)
+    {
+        await reactivarPublicacion.EjecutarAsync(id, cancellationToken);
+        return NoContent();
+    }
+
+    /// <summary>
+    /// Elimina (borrado lógico) una publicación propia sin pedido en curso.
+    /// </summary>
+    [HttpDelete("{id:guid}")]
+    [Authorize]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Eliminar(
+        [FromRoute] Guid id,
+        [FromServices] IEliminarPublicacion eliminarPublicacion,
+        CancellationToken cancellationToken)
+    {
+        await eliminarPublicacion.EjecutarAsync(id, cancellationToken);
+        return NoContent();
     }
 }

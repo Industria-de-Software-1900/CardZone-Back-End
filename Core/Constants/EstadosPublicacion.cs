@@ -11,6 +11,8 @@ public static class EstadosPublicacion
     public const string Vendida = "Vendida";
     public const string Oculta = "Oculta";
 
+    public static readonly IReadOnlyList<string> Todos = [Activa, Pausada, EnNegociacion, Vendida, Oculta];
+
     /// <summary>
     /// Estados que ocupan cupo del plan: la publicación sigue ofertada.
     /// </summary>
