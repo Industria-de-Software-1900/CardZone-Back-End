@@ -68,6 +68,16 @@ public class PublicacionConfiguration: IEntityTypeConfiguration<Publicacion>
             .WithOne(f => f.Publicacion)
             .HasForeignKey(f => f.PublicacionId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne(p => p.DetalleTcg)
+            .WithOne(d => d.Publicacion)
+            .HasForeignKey<DetalleTcg>(d => d.PublicacionId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne(p => p.DetalleVideojuego)
+            .WithOne(d => d.Publicacion)
+            .HasForeignKey<DetalleVideojuego>(d => d.PublicacionId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 
 }

@@ -17,6 +17,9 @@ public class FotoPublicacionConfiguration : IEntityTypeConfiguration<FotoPublica
             .HasMaxLength(500)
             .IsRequired();
 
+        builder.Property(f => f.EsReverso)
+            .IsRequired();
+
         builder.HasIndex(f => new { f.PublicacionId, f.Orden })
             .IsUnique();
     }

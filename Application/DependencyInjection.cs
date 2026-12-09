@@ -14,6 +14,8 @@ using Application.Features.Verificacion.Interfaces;
 using Application.Features.Verificacion.Services;
 using Application.Features.Catalogos.Interfaces;
 using Application.Features.Catalogos.Services;
+using Application.Features.Publicaciones.Interfaces;
+using Application.Features.Publicaciones.Services;
 
 
 namespace CardZone.Application;
@@ -41,6 +43,8 @@ public static class DependencyInjection
         services.AddScoped<IEstrategiaEnvioVerificacion, EstrategiaEnvioTelefono>();
         services.AddScoped<IVerificarContacto, VerificarContacto>();
         services.AddScoped<IObtenerCatalogosPublicacion, ObtenerCatalogosPublicacion>();
+        services.AddScoped<ICrearPublicacion, CrearPublicacion>();
+        services.AddSingleton(TimeProvider.System);
         return services;
     }
 }

@@ -5,4 +5,4 @@ public record DatosCategoriaRequest(
     short CategoriaId,
     string CondicionDeclarada,
     DetalleTcgRequest? DetalleTcg,
-    DetalleVideojuegoRequest? DetalleVideojuego);
+    DetalleVideojuegoRequest? DetalleVideojuego) : IDatosCategoriaPublicacion;

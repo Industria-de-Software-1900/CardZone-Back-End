@@ -9,7 +9,7 @@ namespace Application.Features.Publicaciones.Validators;
 /// <summary>
 /// Valida la condición declarada contra guia_condicion y exige el detalle que corresponde al tipo de la categoría.
 /// </summary>
-public class DatosCategoriaRequestValidator : AbstractValidator<DatosCategoriaRequest>
+public class DatosCategoriaRequestValidator : AbstractValidator<IDatosCategoriaPublicacion>
 {
     private readonly IObtenerCatalogosPublicacion _catalogos;
 
@@ -40,8 +40,8 @@ public class DatosCategoriaRequestValidator : AbstractValidator<DatosCategoriaRe
     }
 
     private async Task ValidarSegunCategoriaAsync(
-        DatosCategoriaRequest request,
-        ValidationContext<DatosCategoriaRequest> context,
+        IDatosCategoriaPublicacion request,
+        ValidationContext<IDatosCategoriaPublicacion> context,
         CancellationToken cancellationToken)
     {
         var catalogos = await _catalogos.EjecutarAsync(cancellationToken);
