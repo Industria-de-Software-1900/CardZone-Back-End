@@ -25,5 +25,7 @@ jobs:
       run: dotnet restore
     - name: Build
       run: dotnet build --no-restore
+    # Los tests de integración (Testcontainers) necesitan los scripts del repo privado de BD:
+    # se corren solo en local con: dotnet test --filter "FullyQualifiedName~CardZone.Tests.Integration"
     - name: Test
-      run: dotnet test --no-build --verbosity normal
+      run: dotnet test --no-build --verbosity normal --filter "FullyQualifiedName!~CardZone.Tests.Integration"
