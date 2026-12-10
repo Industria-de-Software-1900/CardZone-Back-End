@@ -1,0 +1,12 @@
+namespace Core.Exceptions;
+
+/// <summary>
+/// La operación no es posible en el estado actual del recurso (se traduce a 409 con código).
+/// </summary>
+public class ConflictoEstadoException : ReglaNegocioException
+{
+    public const string EstadoInvalido = "ESTADO_INVALIDO";
+    public const string PedidoEnCurso = "PEDIDO_EN_CURSO";
+
+    public ConflictoEstadoException(string codigo, string message) : base(codigo, message) { }
+}

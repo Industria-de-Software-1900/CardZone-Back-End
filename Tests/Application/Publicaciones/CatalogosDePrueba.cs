@@ -1,5 +1,6 @@
 using Application.Features.Catalogos.DTOs;
 using Application.Features.Catalogos.Interfaces;
+using Application.Features.Publicaciones.Validators;
 using Core.Constants;
 using Core.Enums;
 using Moq;
@@ -60,4 +61,11 @@ internal static class CatalogosDePrueba
         mock.Setup(c => c.EjecutarAsync(It.IsAny<CancellationToken>())).ReturnsAsync(Crear());
         return mock;
     }
+
+    /// <summary>Validador real de los datos comunes de crear y editar, sobre estos catálogos.</summary>
+    public static DatosPublicacionValidator DatosPublicacionValidator(IObtenerCatalogosPublicacion catalogos) =>
+        new(new DatosCategoriaRequestValidator(
+            catalogos,
+            new DetalleTcgValidator(catalogos),
+            new DetalleVideojuegoValidator(catalogos)));
 }

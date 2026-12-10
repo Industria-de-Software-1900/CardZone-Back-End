@@ -4,7 +4,6 @@ using Application.Features.Publicaciones.DTOs;
 using Application.Features.Publicaciones.Interfaces;
 using Core.Constants;
 using Core.Entities;
-using Core.Enums;
 using Core.Exceptions;
 using Core.Rules;
 using FluentValidation;
@@ -94,53 +93,15 @@ public class CrearPublicacion : ICrearPublicacion
             VendedorId = vendedorId,
             CategoriaId = request.CategoriaId,
             TipoCondicion = tipoCategoria,
-            Titulo = request.Titulo.Trim(),
-            Descripcion = string.IsNullOrWhiteSpace(request.Descripcion) ? null : request.Descripcion.Trim(),
-            CondicionDeclarada = request.CondicionDeclarada,
-            Precio = request.Precio,
-            Modalidad = request.Modalidad,
-            MetodosPago = request.MetodosPago?.ToArray() ?? [],
-            TipoEntrega = request.TipoEntrega?.ToArray() ?? [],
-            CostoEnvio = request.CostoEnvio,
-            Ciudad = request.Ciudad.Trim(),
             CreadoEn = ahora,
             ActualizadoEn = ahora
         };
 
-        foreach (var foto in request.Fotos ?? [])
-        {
-            publicacion.Fotos.Add(new FotoPublicacion
-            {
-                Id = Guid.NewGuid(),
-                PublicacionId = publicacion.Id,
-                Url = foto.Url,
-                Orden = foto.Orden,
-                EsReverso = foto.EsReverso
-            });
-        }
+        MapeoPublicacion.AplicarDatosGenerales(publicacion, request);
+        MapeoPublicacion.AplicarDetalle(publicacion, request);
 
-        if (tipoCategoria == nameof(TipoCategoria.Carta) && request.DetalleTcg is { } tcg)
-        {
-            publicacion.DetalleTcg = new DetalleTcg
-            {
-                PublicacionId = publicacion.Id,
-                JuegoId = tcg.JuegoId,
-                SetEdicion = tcg.SetEdicion.Trim(),
-                NumeroCarta = string.IsNullOrWhiteSpace(tcg.NumeroCarta) ? null : tcg.NumeroCarta.Trim(),
-                Idioma = tcg.Idioma,
-                Graduada = tcg.Graduada
-            };
-        }
-        else if (tipoCategoria == nameof(TipoCategoria.Videojuego) && request.DetalleVideojuego is { } videojuego)
-        {
-            publicacion.DetalleVideojuego = new DetalleVideojuego
-            {
-                PublicacionId = publicacion.Id,
-                PlataformaId = videojuego.PlataformaId,
-                Region = videojuego.Region,
-                ContenidoCaja = string.IsNullOrWhiteSpace(videojuego.ContenidoCaja) ? null : videojuego.ContenidoCaja.Trim()
-            };
-        }
+        foreach (var foto in request.Fotos ?? [])
+            publicacion.Fotos.Add(MapeoPublicacion.CrearFoto(publicacion.Id, foto));
 
         return publicacion;
     }

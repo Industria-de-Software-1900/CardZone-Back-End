@@ -13,4 +13,4 @@ public record CrearPublicacionRequest(
     IReadOnlyList<string>? MetodosPago,
     IReadOnlyList<string>? TipoEntrega,
     decimal CostoEnvio,
-    string Ciudad) : IDatosCategoriaPublicacion;
+    string Ciudad) : IDatosPublicacion;

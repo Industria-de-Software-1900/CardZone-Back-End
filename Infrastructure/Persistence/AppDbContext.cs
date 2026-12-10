@@ -18,6 +18,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
     public DbSet<Juego> Juegos => Set<Juego>();
     public DbSet<Plataforma> Plataformas => Set<Plataforma>();
     public DbSet<GuiaCondicion> GuiaCondiciones => Set<GuiaCondicion>();
+    public DbSet<Pedido> Pedidos => Set<Pedido>();
 
     public async Task ExecuteInTransactionAsync(
         Func<CancellationToken, Task> operation,

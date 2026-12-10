@@ -32,11 +32,7 @@ public class CrearPublicacionTests
     public CrearPublicacionTests()
     {
         var catalogos = CatalogosDePrueba.CrearMock().Object;
-        var validator = new CrearPublicacionRequestValidator(
-            new DatosCategoriaRequestValidator(
-                catalogos,
-                new DetalleTcgValidator(catalogos),
-                new DetalleVideojuegoValidator(catalogos)));
+        var validator = new CrearPublicacionRequestValidator(CatalogosDePrueba.DatosPublicacionValidator(catalogos));
 
         _currentUserMock.Setup(c => c.ObtenerUsuarioIdObligatorio()).Returns(UsuarioId);
         ConRoles(RolesUsuario.Comprador);

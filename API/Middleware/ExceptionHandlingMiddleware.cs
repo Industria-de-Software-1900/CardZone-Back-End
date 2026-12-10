@@ -81,6 +81,33 @@ public class ExceptionHandlingMiddleware
             context.Response.StatusCode = StatusCodes.Status401Unauthorized;
             await context.Response.WriteAsJsonAsync(problem);
         }
+        catch (ConflictoEstadoException ex)
+        {
+            var problem = new ProblemDetails
+            {
+                Status = StatusCodes.Status409Conflict,
+                Title = "Conflicto con el estado actual",
+                Detail = ex.Message,
+                Instance = context.Request.Path
+            };
+            problem.Extensions["codigo"] = ex.Codigo;
+
+            context.Response.StatusCode = StatusCodes.Status409Conflict;
+            await context.Response.WriteAsJsonAsync(problem);
+        }
+        catch (ForbiddenException ex)
+        {
+            var problem = new ProblemDetails
+            {
+                Status = StatusCodes.Status403Forbidden,
+                Title = "Acceso denegado",
+                Detail = ex.Message,
+                Instance = context.Request.Path
+            };
+
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            await context.Response.WriteAsJsonAsync(problem);
+        }
         catch (ReglaNegocioException ex)
         {
             var problem = new ProblemDetails
