@@ -482,6 +482,7 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+Tests/bin/Debug/net8.0/CoverletSourceRootsMapping_Tests
 API/obj/Debug/net8.0/API.csproj.AssemblyReference.cache
 API/obj/Debug/net8.0/API.csproj.AssemblyReference.cache
 Infrastructure/obj/Debug/net8.0/Infrastructure.csproj.AssemblyReference.cache
