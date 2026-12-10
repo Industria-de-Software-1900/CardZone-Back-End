@@ -17,4 +17,9 @@ public static class EstadosPublicacion
     /// Estados que ocupan cupo del plan: la publicación sigue ofertada.
     /// </summary>
     public static readonly IReadOnlyList<string> CuentanParaLimite = [Activa, EnNegociacion];
+
+    /// <summary>
+    /// Estados que aparecen en la búsqueda pública (HU-03.2).
+    /// </summary>
+    public static readonly IReadOnlyList<string> Visibles = [Activa, EnNegociacion];
 }

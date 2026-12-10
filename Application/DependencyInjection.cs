@@ -1,4 +1,6 @@
 using System;
+using Application.Features.Busqueda.Interfaces;
+using Application.Features.Busqueda.Services;
 using Application.Features.Cards.Validators;
 using Application.Features.Cuentas.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
@@ -51,6 +53,7 @@ public static class DependencyInjection
         services.AddScoped<IPausarPublicacion, PausarPublicacion>();
         services.AddScoped<IReactivarPublicacion, ReactivarPublicacion>();
         services.AddScoped<IEliminarPublicacion, EliminarPublicacion>();
+        services.AddScoped<IBuscarPublicaciones, BuscarPublicaciones>();
         services.AddSingleton(TimeProvider.System);
         return services;
     }

@@ -2,12 +2,17 @@ using System;
 using Core.Entities;
 using Infrastructure.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using NpgsqlTypes;
 
 namespace Infrastructure.Persistence.Configurations;
 
 public class PublicacionConfiguration: IEntityTypeConfiguration<Publicacion>
 {
+    /// <summary>Nombre de la propiedad sombra de publicacion.busqueda_vector (HU-03.2).</summary>
+    public const string BusquedaVector = "BusquedaVector";
+
     public void Configure(EntityTypeBuilder<Publicacion> builder)
     {
         builder.ToTable("publicacion");
@@ -58,6 +63,12 @@ public class PublicacionConfiguration: IEntityTypeConfiguration<Publicacion>
         builder.Property(p => p.Estado)
             .HasMaxLength(15)
             .IsRequired();
+
+        // GENERATED ALWAYS en el script: propiedad sombra de solo lectura para no acoplar Core a Npgsql.
+        var busquedaVector = builder.Property<NpgsqlTsVector>(BusquedaVector)
+            .ValueGeneratedOnAddOrUpdate();
+        busquedaVector.Metadata.SetBeforeSaveBehavior(PropertySaveBehavior.Ignore);
+        busquedaVector.Metadata.SetAfterSaveBehavior(PropertySaveBehavior.Ignore);
 
         builder.HasOne<ApplicationUser>()
             .WithMany()

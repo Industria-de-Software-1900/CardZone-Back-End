@@ -17,6 +17,14 @@ jobs:
 
     steps:
     - uses: actions/checkout@v4
+    # Scripts de BD para los tests de integración (Testcontainers). El repo es privado:
+    # el secret BD_REPO_TOKEN debe tener permiso de lectura (Contents: Read) sobre él.
+    - name: Checkout scripts de BD
+      uses: actions/checkout@v4
+      with:
+        repository: Industria-de-Software-1900/CardZone-DataBase_PostgreSQL
+        token: ${{ secrets.BD_REPO_TOKEN }}
+        path: bd-scripts
     - name: Setup .NET
       uses: actions/setup-dotnet@v4
       with:
@@ -27,3 +35,5 @@ jobs:
       run: dotnet build --no-restore
     - name: Test
       run: dotnet test --no-build --verbosity normal
+      env:
+        CARDZONE_BD_SCRIPTS: ${{ github.workspace }}/bd-scripts

@@ -1,5 +1,6 @@
 using Application.Common.Interfaces;
 using Application.Common.Options;
+using Application.Features.Busqueda.Interfaces;
 using Application.Features.Catalogos.Interfaces;
 using Application.Features.Publicaciones.Interfaces;
 using Application.Features.Usuarios.Interfaces;
@@ -106,6 +107,7 @@ public static class DependencyInjection
         services.AddScoped<ICupoPublicacionesReadRepository, CupoPublicacionesReadRepository>();
         services.AddScoped<IMisPublicacionesReadRepository, MisPublicacionesReadRepository>();
         services.AddScoped<IPedidoReadRepository, PedidoReadRepository>();
+        services.AddScoped<IBusquedaPublicacionesReadRepository, BusquedaPublicacionesReadRepository>();
         services.AddScoped<IAsignadorRolesUsuario, AsignadorRolesUsuario>();
         return services;
     }
