@@ -55,6 +55,40 @@ public class PublicacionesController : ControllerBase
     }
 
     /// <summary>
+    /// Detalle completo de un anuncio (fotos, categoría, condición, precio, pagos, entrega y vendedor resumido).
+    /// Es público; suma una vista salvo que la consulte su dueño. Eliminado o inexistente responde 404;
+    /// pausado solo lo ve su dueño (para el resto también responde 404).
+    /// </summary>
+    [HttpGet("{id:guid}")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(DetallePublicacionDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<DetallePublicacionDto>> ObtenerDetalle(
+        [FromRoute] Guid id,
+        [FromServices] IObtenerDetallePublicacion obtenerDetalle,
+        CancellationToken cancellationToken)
+    {
+        var detalle = await obtenerDetalle.EjecutarAsync(id, cancellationToken);
+        return Ok(detalle);
+    }
+
+    /// <summary>
+    /// Hasta 6 anuncios activos del mismo juego (cartas) o plataforma (videojuegos), sin incluir el actual.
+    /// </summary>
+    [HttpGet("{id:guid}/similares")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(IReadOnlyList<PublicacionSimilarDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<IReadOnlyList<PublicacionSimilarDto>>> ObtenerSimilares(
+        [FromRoute] Guid id,
+        [FromServices] IObtenerPublicacionesSimilares obtenerSimilares,
+        CancellationToken cancellationToken)
+    {
+        var similares = await obtenerSimilares.EjecutarAsync(id, cancellationToken);
+        return Ok(similares);
+    }
+
+    /// <summary>
     /// Reemplaza los datos, fotos y precio de una publicación propia. La categoría no se puede cambiar.
     /// </summary>
     [HttpPut("{id:guid}")]

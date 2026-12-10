@@ -106,6 +106,7 @@ public static class DependencyInjection
         services.AddScoped<IPublicacionWriteRepository, PublicacionWriteRepository>();
         services.AddScoped<ICupoPublicacionesReadRepository, CupoPublicacionesReadRepository>();
         services.AddScoped<IMisPublicacionesReadRepository, MisPublicacionesReadRepository>();
+        services.AddScoped<IDetallePublicacionRepository, DetallePublicacionRepository>();
         services.AddScoped<IPedidoReadRepository, PedidoReadRepository>();
         services.AddScoped<IBusquedaPublicacionesReadRepository, BusquedaPublicacionesReadRepository>();
         services.AddScoped<IAsignadorRolesUsuario, AsignadorRolesUsuario>();
