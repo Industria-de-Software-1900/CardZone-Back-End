@@ -10,9 +10,10 @@ public record ResultadoBusquedaDto(
     string Ciudad,
     string? FotoPrincipal,
     DateTimeOffset CreadoEn,
-    VendedorResumenDto Vendedor);
+    VendedorBusquedaDto Vendedor);
 
-public record VendedorResumenDto(
+/// <summary>Vendedor en un resultado de búsqueda: nombre, promedio y si verificó su identidad.</summary>
+public record VendedorBusquedaDto(
     Guid Id,
     string NombreUsuario,
     decimal? PromedioVendedor,

@@ -41,6 +41,13 @@ builder.Services.AddAuthorization(options =>
 var app = builder.Build();
 
 app.UseMiddleware<ExceptionHandlingMiddleware>();
+
+// Con almacenamiento Local las fotos viven en wwwroot/uploads y la API las sirve; con R2 las sirve Cloudflare.
+if (string.Equals(app.Configuration["Almacenamiento:Proveedor"], "Local", StringComparison.OrdinalIgnoreCase))
+{
+    app.UseStaticFiles();
+}
+
 app.UseCors("Politica de Front");
 app.UseAuthentication();
 app.UseAuthorization();

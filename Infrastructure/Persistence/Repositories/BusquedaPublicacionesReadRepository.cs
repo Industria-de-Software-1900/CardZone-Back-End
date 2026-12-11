@@ -56,7 +56,7 @@ public class BusquedaPublicacionesReadRepository : IBusquedaPublicacionesReadRep
                     .Select(foto => foto.Url)
                     .FirstOrDefault(),
                 f.P.CreadoEn,
-                new VendedorResumenDto(
+                new VendedorBusquedaDto(
                     f.U.Id,
                     f.U.NombreUsuario,
                     f.U.PromedioVendedor,

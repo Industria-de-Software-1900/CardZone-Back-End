@@ -1,6 +1,8 @@
 using Application.Common.DTOs;
 using Application.Features.Publicaciones.DTOs;
 using Application.Features.Publicaciones.Interfaces;
+using CardZone.API.Filters;
+using CardZone.Contracts.Publicaciones;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -35,6 +37,48 @@ public class PublicacionesController : ControllerBase
     {
         var response = await _crearPublicacion.EjecutarAsync(request, cancellationToken);
         return Created($"/api/v1/publicaciones/{response.Id}", response);
+    }
+
+    private const long LimiteSolicitudFotosBytes = 25 * 1024 * 1024;
+
+    /// <summary>
+    /// Sube hasta 4 fotos (JPG, PNG o WebP, máx. 5 MB c/u) antes de crear el anuncio.
+    /// Se redimensionan a máx. 1600 px de lado y se devuelven sus URLs en el mismo orden.
+    /// </summary>
+    [HttpPost("fotos")]
+    [Authorize(Policy = "ContactoVerificado")]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(LimiteSolicitudFotosBytes)]
+    [LeerFormularioAntesDelBinding]
+    [ProducesResponseType(typeof(FotosSubidasResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status413PayloadTooLarge)]
+    public async Task<ActionResult<FotosSubidasResponse>> SubirFotos(
+        [FromForm] IFormFileCollection archivos,
+        [FromServices] ISubirFotosPublicacion subirFotos,
+        CancellationToken cancellationToken)
+    {
+        var streams = new List<Stream>(archivos.Count);
+        try
+        {
+            var subidos = new List<ArchivoSubido>(archivos.Count);
+            foreach (var archivo in archivos)
+            {
+                var stream = archivo.OpenReadStream();
+                streams.Add(stream);
+                subidos.Add(new ArchivoSubido(stream, archivo.FileName, archivo.ContentType, archivo.Length));
+            }
+
+            var response = await subirFotos.EjecutarAsync(subidos, cancellationToken);
+            return Ok(response);
+        }
+        finally
+        {
+            foreach (var stream in streams)
+                await stream.DisposeAsync();
+        }
     }
 
     /// <summary>

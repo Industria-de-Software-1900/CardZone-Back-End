@@ -28,6 +28,7 @@ Los montos están en lempiras y las fechas se guardan en UTC.
 | Datos | PostgreSQL 16 · EF Core 8 + Npgsql · EFCore.NamingConventions (snake_case) |
 | Identidad | ASP.NET Core Identity · JWT Bearer + refresh token |
 | Validación | FluentValidation 12 |
+| Archivos e imágenes | Cloudflare R2 (AWSSDK.S3) · SkiaSharp |
 | Tests | xUnit · Moq · FluentAssertions · Testcontainers (PostgreSQL) |
 | CI | GitHub Actions (`.github/workflows/dotnet.yml`) |
 
@@ -127,6 +128,19 @@ dotnet user-secrets set "ConnectionStrings:DefaultConnection" \
 dotnet user-secrets set "Jwt:SecretKey" "$(openssl rand -base64 48)" --project API
 ```
 
+**Almacenamiento de imágenes (Cloudflare R2).** Con el proveedor por defecto (`R2`), la API no arranca si falta
+alguna clave de `R2`:
+
+```bash
+dotnet user-secrets set "R2:AccountId" "<id de la cuenta, sin https://>" --project API
+dotnet user-secrets set "R2:AccessKeyId" "<access key id>" --project API
+dotnet user-secrets set "R2:SecretAccessKey" "<secret access key>" --project API
+dotnet user-secrets set "R2:Bucket" "cardzone-media" --project API
+dotnet user-secrets set "R2:PublicBaseUrl" "<URL pública del bucket: dominio propio o https://pub-xxxx.r2.dev>" --project API
+```
+
+Para trabajar sin internet, usa el disco local: `Almacenamiento__Proveedor=Local dotnet run --project API`.
+
 **Correo y SMS (opcionales en desarrollo).**
 - **Correo:** si `Correo:SmtpHost` está vacío, los correos no se envían y solo se registra en la consola un aviso
   `[DEV - CORREO SIMULADO]`. Para enviar correos reales, completa la sección `Correo` (host, puerto, usuario,
@@ -141,7 +155,10 @@ dotnet user-secrets set "Jwt:SecretKey" "$(openssl rand -base64 48)" --project A
 | `Jwt` | `AccessTokenMinutes` / `RefreshTokenDays` | Vigencia: de 1 a 60 minutos y de 1 a 30 días |
 | `Correo` | `SmtpHost`, `SmtpPort`, `SmtpUsuario`, `SmtpContrasena`, `UsarSsl` | SMTP; vacío = simulado |
 | `Correo` | `FrontendBaseUrl`, `RemitenteCorreo`, `RemitenteNombre` | Enlaces y remitente de los correos |
-| `Almacenamiento` | `CarpetaRaizWeb`, `SubcarpetaPublica`, `PublicBaseUrl` | Fotos de perfil (por defecto, `wwwroot/uploads`) |
+| `Almacenamiento` | `Proveedor` | `R2` (por defecto) o `Local` (disco; solo desarrollo sin internet) |
+| `Almacenamiento` | `CarpetaRaizWeb`, `SubcarpetaPublica`, `PublicBaseUrl` | Solo con `Proveedor = Local` (por defecto, `wwwroot/uploads`) |
+| `R2` | `AccountId`, `AccessKeyId`, `SecretAccessKey`, `Bucket`, `PublicBaseUrl` | Cloudflare R2 (**secretas**, solo con user-secrets o variables de entorno). `AccountId` va sin URL |
+| `Imagenes` | `LadoMaximoPerfil`, `LadoMaximoPublicacion` | Lado máximo al redimensionar: 512 y 1600 px |
 
 ### 4. Ejecutar
 
@@ -265,6 +282,7 @@ Todos usan el prefijo `/api/v1`. El detalle de cada request y response está en 
 | GET | `/publicaciones/{id}` | Público | Detalle de un anuncio |
 | GET | `/publicaciones/{id}/similares` | Público | Anuncios similares |
 | POST | `/publicaciones` | Contacto verificado | Crea una publicación |
+| POST | `/publicaciones/fotos` | Contacto verificado | Sube hasta 4 fotos (JPG/PNG/WebP, 5 MB c/u, 1600 px) y devuelve sus URLs en orden |
 | GET | `/publicaciones/mias` | Autenticado | Mis publicaciones (paginado, filtro por estado) |
 | PUT | `/publicaciones/{id}` | Dueño | Edita datos, fotos y precio |
 | POST | `/publicaciones/{id}/pausar` | Dueño | Pausa |
@@ -284,3 +302,4 @@ Todos usan el prefijo `/api/v1`. El detalle de cada request y response está en 
 | `extension "unaccent" is not available` | Instala el paquete *contrib* de PostgreSQL o usa un usuario con permisos |
 | Los tests de integración fallan al iniciar | Docker no está corriendo, o `CARDZONE_BD_SCRIPTS` no apunta a la carpeta de los scripts |
 | `POST /publicaciones` responde 403 | El usuario no tiene correo y teléfono verificados |
+| La API no arranca: *"R2:... debe ser..."* | Falta una clave de `R2` en user-secrets, o `AccountId` trae la URL completa. Sin internet, usa `Almacenamiento__Proveedor=Local` |

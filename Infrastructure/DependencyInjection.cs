@@ -11,6 +11,7 @@ using CardZone.Infrastructure.Persistence;
 using CardZone.Infrastructure.Services;
 using Infrastructure.Caching;
 using Infrastructure.Identity;
+using Infrastructure.Imagenes;
 using Infrastructure.Notifications;
 using Infrastructure.Persistence;
 using Infrastructure.Persistence.Repositories;
@@ -94,8 +95,9 @@ public static class DependencyInjection
         services.AddScoped<IPerfilUsuarioReadRepository, PerfilUsuarioReadRepository>();
         services.AddScoped<IPerfilUsuarioWriteService, PerfilUsuarioWriteService>();
 
-        services.Configure<AlmacenamientoOptions>(configuration.GetSection(AlmacenamientoOptions.SectionName));
-        services.AddScoped<IAlmacenamientoArchivos, AlmacenamientoArchivosLocal>();
+        services.AddAlmacenamientoArchivos(configuration);
+        services.Configure<ProcesamientoImagenesOptions>(configuration.GetSection(ProcesamientoImagenesOptions.SectionName));
+        services.AddSingleton<IProcesadorImagenes, ProcesadorImagenesSkia>();
         services.AddScoped<IServicioSms, SimuladorServicioSms>();
         services.AddScoped<IVerificacionContactoRepository, VerificacionContactoRepository>();
 
