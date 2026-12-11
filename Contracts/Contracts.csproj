@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Contratos públicos de la API (DTOs de respuesta). Sin dependencias: Application la referencia, nunca al revés. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>CardZone.Contracts</RootNamespace>
+  </PropertyGroup>
+
+</Project>
