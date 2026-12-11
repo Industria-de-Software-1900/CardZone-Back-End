@@ -54,6 +54,8 @@ public static class DependencyInjection
         services.AddScoped<IReactivarPublicacion, ReactivarPublicacion>();
         services.AddScoped<IEliminarPublicacion, EliminarPublicacion>();
         services.AddScoped<IBuscarPublicaciones, BuscarPublicaciones>();
+        services.AddScoped<IObtenerDetallePublicacion, ObtenerDetallePublicacion>();
+        services.AddScoped<IObtenerPublicacionesSimilares, ObtenerPublicacionesSimilares>();
         services.AddSingleton(TimeProvider.System);
         return services;
     }
