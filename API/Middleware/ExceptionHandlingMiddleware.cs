@@ -191,6 +191,20 @@ public class ExceptionHandlingMiddleware
             await context.Response.WriteAsJsonAsync(problem);
         }
 
+        catch (BadHttpRequestException ex) when (ex.StatusCode == StatusCodes.Status413PayloadTooLarge)
+        {
+            var problem = new ProblemDetails
+            {
+                Status = StatusCodes.Status413PayloadTooLarge,
+                Title = "Solicitud demasiado grande",
+                Detail = "El tamaño total de la solicitud supera el límite permitido.",
+                Instance = context.Request.Path
+            };
+
+            context.Response.StatusCode = StatusCodes.Status413PayloadTooLarge;
+            await context.Response.WriteAsJsonAsync(problem);
+        }
+
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error no controlado en {Path}", context.Request.Path);

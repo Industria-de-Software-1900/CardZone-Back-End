@@ -282,6 +282,7 @@ Todos usan el prefijo `/api/v1`. El detalle de cada request y response está en 
 | GET | `/publicaciones/{id}` | Público | Detalle de un anuncio |
 | GET | `/publicaciones/{id}/similares` | Público | Anuncios similares |
 | POST | `/publicaciones` | Contacto verificado | Crea una publicación |
+| POST | `/publicaciones/fotos` | Contacto verificado | Sube hasta 4 fotos (JPG/PNG/WebP, 5 MB c/u, 1600 px) y devuelve sus URLs en orden |
 | GET | `/publicaciones/mias` | Autenticado | Mis publicaciones (paginado, filtro por estado) |
 | PUT | `/publicaciones/{id}` | Dueño | Edita datos, fotos y precio |
 | POST | `/publicaciones/{id}/pausar` | Dueño | Pausa |

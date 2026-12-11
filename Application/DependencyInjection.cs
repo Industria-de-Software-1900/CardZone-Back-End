@@ -49,6 +49,7 @@ public static class DependencyInjection
         services.AddScoped<IVerificarContacto, VerificarContacto>();
         services.AddScoped<IObtenerCatalogosPublicacion, ObtenerCatalogosPublicacion>();
         services.AddScoped<ICrearPublicacion, CrearPublicacion>();
+        services.AddScoped<ISubirFotosPublicacion, SubirFotosPublicacion>();
         services.AddScoped<IObtenedorPublicacionPropia, ObtenedorPublicacionPropia>();
         services.AddScoped<IListarMisPublicaciones, ListarMisPublicaciones>();
         services.AddScoped<IEditarPublicacion, EditarPublicacion>();
