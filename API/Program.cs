@@ -5,6 +5,7 @@ using CardZone.API.Extensions;
 using CardZone.API.Middleware;
 using CardZone.Application;
 using CardZone.Infrastructure;
+using Core.Constants;
 using Microsoft.AspNetCore.Authorization;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -37,6 +38,8 @@ builder.Services.AddAuthorization(options =>
         policy.RequireAuthenticatedUser();
         policy.AddRequirements(new ContactoVerificadoRequirement());
     });
+    options.AddPolicy(PoliticasAutorizacion.Administrador, policy =>
+        policy.RequireRole(RolesUsuario.Administrador, RolesUsuario.SuperAdministrador));
 });
 var app = builder.Build();
 

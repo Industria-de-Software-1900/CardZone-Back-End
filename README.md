@@ -288,6 +288,8 @@ Todos usan el prefijo `/api/v1`. El detalle de cada request y response está en 
 | POST | `/publicaciones/{id}/pausar` | Dueño | Pausa |
 | POST | `/publicaciones/{id}/reactivar` | Dueño | Reactiva (respeta el límite del plan) |
 | DELETE | `/publicaciones/{id}` | Dueño | Borrado lógico |
+| GET | `/admin/precios` | Administrador | Precio vigente e historial de cada clave |
+| PUT | `/admin/precios/{clave}` | Administrador | Nuevo valor (inmediato o programado con `vigenteDesde`); auditado |
 
 ---
 

@@ -1,3 +1,5 @@
+using Application.Features.Administracion.Interfaces;
+using Infrastructure.Auditoria;
 using Application.Common.Interfaces;
 using Application.Common.Options;
 using Application.Features.Busqueda.Interfaces;
@@ -105,6 +107,13 @@ public static class DependencyInjection
         services.AddScoped<ICatalogosPublicacionReadRepository, CatalogosPublicacionReadRepository>();
         // Requiere que AddApplication() haya registrado IObtenerCatalogosPublicacion antes.
         services.Decorar<IObtenerCatalogosPublicacion, ObtenerCatalogosPublicacionCacheado>();
+
+        // HU-15.5: precios configurables con caché de 10 min y auditoría HU-15.1.
+        services.AddScoped<IConfiguracionPrecioRepository, ConfiguracionPrecioRepository>();
+        services.AddScoped<IRegistroAuditoriaAdmin, RegistroAuditoriaAdmin>();
+        services.AddSingleton<IInvalidadorCachePrecios, InvalidadorCachePrecios>();
+        // Requiere que AddApplication() haya registrado IProveedorPrecios antes.
+        services.Decorar<IProveedorPrecios, ProveedorPreciosCacheado>();
 
         services.AddScoped<IPublicacionWriteRepository, PublicacionWriteRepository>();
         services.AddScoped<ICupoPublicacionesReadRepository, CupoPublicacionesReadRepository>();
