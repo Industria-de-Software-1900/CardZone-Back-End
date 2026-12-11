@@ -18,6 +18,7 @@ public class PerfilUsuarioTests
     private readonly Mock<IPerfilUsuarioWriteService> _writeServiceMock = new();
     private readonly Mock<ICurrentUserService> _currentUserMock = new();
     private readonly Mock<IAlmacenamientoArchivos> _almacenamientoMock = new();
+    private readonly Mock<IProcesadorImagenes> _procesadorMock = new();
 
     [Fact]
     public async Task ObtenerPerfilPublico_NoDebeExponerDatosPrivadosEnDtoNiJson()
@@ -148,13 +149,17 @@ public class PerfilUsuarioTests
         _currentUserMock.Setup(c => c.ObtenerUsuarioIdObligatorio()).Returns(miUsuarioId);
         _writeServiceMock.Setup(w => w.ObtenerFotoActualAsync(miUsuarioId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(fotoAnterior);
+        await using var procesada = new MemoryStream(bytesPng);
+        _procesadorMock.Setup(p => p.ProcesarAsync(stream, UsoImagen.Perfil, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ImagenProcesada(procesada, "image/png", ".png"));
         _almacenamientoMock.Setup(a => a.SubirArchivoAsync(
-                stream, "avatar.png", "image/png", "perfiles", It.IsAny<CancellationToken>()))
+                procesada, "avatar.png", "image/png", $"perfiles/{miUsuarioId}", It.IsAny<CancellationToken>()))
             .ReturnsAsync(fotoNueva);
 
         var useCase = new ActualizarFotoPerfil(
             _currentUserMock.Object,
             new ValidadorImagenPerfil(),
+            _procesadorMock.Object,
             _almacenamientoMock.Object,
             _writeServiceMock.Object);
 
@@ -178,6 +183,7 @@ public class PerfilUsuarioTests
         var useCase = new ActualizarFotoPerfil(
             _currentUserMock.Object,
             new ValidadorImagenPerfil(),
+            _procesadorMock.Object,
             _almacenamientoMock.Object,
             _writeServiceMock.Object);
 

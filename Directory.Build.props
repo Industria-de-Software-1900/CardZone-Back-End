@@ -1,0 +1,8 @@
+<Project>
+  <!-- Se aplica a todos los proyectos de la solución. -->
+  <PropertyGroup>
+    <!-- AWSSDK.S3 4.x depende de System.IO.Hashing 11, que avisa "no probado en net8.0" en cada proyecto que lo
+         referencia (Infrastructure, API, Tests). Funciona en net8. Quitar cuando la solución suba de TargetFramework. -->
+    <SuppressTfmSupportBuildWarnings>true</SuppressTfmSupportBuildWarnings>
+  </PropertyGroup>
+</Project>

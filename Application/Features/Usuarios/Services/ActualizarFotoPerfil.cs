@@ -12,17 +12,20 @@ public class ActualizarFotoPerfil: IActualizarFotoPerfil
 
     private readonly ICurrentUserService _currentUser;
     private readonly IValidadorImagenPerfil _validadorImagen;
+    private readonly IProcesadorImagenes _procesadorImagenes;
     private readonly IAlmacenamientoArchivos _almacenamiento;
     private readonly IPerfilUsuarioWriteService _writeService;
 
     public ActualizarFotoPerfil(
         ICurrentUserService currentUser,
         IValidadorImagenPerfil validadorImagen,
+        IProcesadorImagenes procesadorImagenes,
         IAlmacenamientoArchivos almacenamiento,
         IPerfilUsuarioWriteService writeService)
     {
         _currentUser = currentUser;
         _validadorImagen = validadorImagen;
+        _procesadorImagenes = procesadorImagenes;
         _almacenamiento = almacenamiento;
         _writeService = writeService;
     }
@@ -40,11 +43,14 @@ public class ActualizarFotoPerfil: IActualizarFotoPerfil
 
         var fotoAnteriorUrl = await _writeService.ObtenerFotoActualAsync(usuarioId, cancellationToken);
 
+        await using var imagen = await _procesadorImagenes.ProcesarAsync(contenido, UsoImagen.Perfil, cancellationToken);
+
+        // Clave final: perfiles/{usuarioId}/{guid}{ext}; la extensión es la del formato procesado.
         var nuevaFotoUrl = await _almacenamiento.SubirArchivoAsync(
-            contenido,
-            nombreArchivo,
-            contentType,
-            CarpetaPerfiles,
+            imagen.Contenido,
+            Path.ChangeExtension(nombreArchivo, imagen.Extension),
+            imagen.ContentType,
+            $"{CarpetaPerfiles}/{usuarioId}",
             cancellationToken);
 
         try
