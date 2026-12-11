@@ -1,4 +1,6 @@
 using System;
+using Application.Features.Administracion.Interfaces;
+using Application.Features.Administracion.Services;
 using Application.Features.Busqueda.Interfaces;
 using Application.Features.Busqueda.Services;
 using Application.Features.Explorar.Interfaces;
@@ -60,6 +62,11 @@ public static class DependencyInjection
         services.AddScoped<IObtenerExplorar, ObtenerExplorar>();
         services.AddScoped<IObtenerDetallePublicacion, ObtenerDetallePublicacion>();
         services.AddScoped<IObtenerPublicacionesSimilares, ObtenerPublicacionesSimilares>();
+
+        // HU-15.5: la caché de IProveedorPrecios la agrega AddInfrastructure() con un decorator.
+        services.AddScoped<IProveedorPrecios, ProveedorPrecios>();
+        services.AddScoped<IListarPrecios, ListarPrecios>();
+        services.AddScoped<IActualizarPrecio, ActualizarPrecio>();
         services.AddSingleton(TimeProvider.System);
         return services;
     }

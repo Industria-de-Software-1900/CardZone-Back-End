@@ -1,4 +1,5 @@
 using System;
+using System.Net;
 using System.Security.Claims;
 using Application.Common.Interfaces;
 
@@ -21,6 +22,8 @@ public class CurrentUserService : ICurrentUserService
             return Guid.TryParse(claim, out var id) ? id : null;
         }
     }
+
+    public IPAddress? DireccionIp => _httpContextAccessor.HttpContext?.Connection.RemoteIpAddress;
 
     public Guid ObtenerUsuarioIdObligatorio()
     {
