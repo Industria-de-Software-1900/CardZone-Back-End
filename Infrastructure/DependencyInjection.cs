@@ -8,6 +8,7 @@ using Application.Features.Explorar.Interfaces;
 using Application.Features.Publicaciones.Interfaces;
 using Application.Features.Usuarios.Interfaces;
 using Application.Features.Verificacion.Interfaces;
+using Application.Features.Vendedor.Interfaces;
 using CardZone.Infrastructure.Identity;
 using CardZone.Infrastructure.Persistence;
 using CardZone.Infrastructure.Services;
@@ -123,6 +124,7 @@ public static class DependencyInjection
         services.AddScoped<IBusquedaPublicacionesReadRepository, BusquedaPublicacionesReadRepository>();
         services.AddScoped<IExplorarReadRepository, ExplorarReadRepository>();
         services.AddScoped<IAsignadorRolesUsuario, AsignadorRolesUsuario>();
+        services.AddScoped<IResumenVendedorReadRepository, ResumenVendedorReadRepository>();
         return services;
     }
 }

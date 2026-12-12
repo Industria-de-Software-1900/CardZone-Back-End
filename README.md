@@ -290,6 +290,7 @@ Todos usan el prefijo `/api/v1`. El detalle de cada request y response está en 
 | DELETE | `/publicaciones/{id}` | Dueño | Borrado lógico |
 | GET | `/admin/precios` | Administrador | Precio vigente e historial de cada clave |
 | PUT | `/admin/precios/{clave}` | Administrador | Nuevo valor (inmediato o programado con `vigenteDesde`); auditado |
+| GET | `/vendedor/resumen` | Autenticado | Ventas del mes (hora de Honduras), pedidos por cobrar y acciones pendientes |
 
 ---
 

@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace Infrastructure.Persistence.Configurations;
 
 /// <summary>
-/// Mapeo parcial de pedido (solo lo que HU-02.4 consulta); HU-05.1 lo completa.
+/// Mapeo parcial de pedido (lo que consultan HU-02.4 y HU-10.2); HU-05.1 lo completa.
 /// </summary>
 public class PedidoConfiguration : IEntityTypeConfiguration<Pedido>
 {
@@ -19,9 +19,24 @@ public class PedidoConfiguration : IEntityTypeConfiguration<Pedido>
             .HasMaxLength(16)
             .IsRequired();
 
+        builder.Property(p => p.MetodoPago)
+            .HasMaxLength(15)
+            .IsRequired();
+
+        // GENERATED ALWAYS AS (precio + costo_entrega) STORED: nunca se asigna.
+        builder.Property(p => p.Total)
+            .HasPrecision(12, 2)
+            .ValueGeneratedOnAddOrUpdate();
+
+        builder.Property(p => p.CreadoEn).IsRequired();
+
         builder.HasOne<Publicacion>()
             .WithMany()
             .HasForeignKey(p => p.PublicacionId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasIndex(p => new { p.VendedorId, p.CreadoEn })
+            .IsDescending(false, true)
+            .HasDatabaseName("ix_pedido_vendedor");
     }
 }
