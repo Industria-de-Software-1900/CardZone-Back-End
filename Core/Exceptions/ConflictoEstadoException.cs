@@ -7,6 +7,8 @@ public class ConflictoEstadoException : ReglaNegocioException
 {
     public const string EstadoInvalido = "ESTADO_INVALIDO";
     public const string PedidoEnCurso = "PEDIDO_EN_CURSO";
+    public const string PedidoNoCompletado = "PEDIDO_NO_COMPLETADO";
+    public const string ResenaDuplicada = "RESENA_DUPLICADA";
 
     public ConflictoEstadoException(string codigo, string message) : base(codigo, message) { }
 }

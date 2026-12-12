@@ -12,6 +12,7 @@ using Application.Features.Publicaciones.Interfaces;
 using Application.Features.Usuarios.Interfaces;
 using Application.Features.Verificacion.Interfaces;
 using Application.Features.Vendedor.Interfaces;
+using Application.Features.Resenas.Interfaces;
 using CardZone.Infrastructure.Identity;
 using CardZone.Infrastructure.Persistence;
 using CardZone.Infrastructure.Services;
@@ -124,6 +125,8 @@ public static class DependencyInjection
         services.AddScoped<IMisPublicacionesReadRepository, MisPublicacionesReadRepository>();
         services.AddScoped<IDetallePublicacionRepository, DetallePublicacionRepository>();
         services.AddScoped<IPedidoReadRepository, PedidoReadRepository>();
+        services.AddScoped<IResenaRepository, ResenaRepository>();
+        services.AddScoped<IResumenCalificacionesService, ResumenCalificacionesService>();
         services.AddScoped<IBusquedaPublicacionesReadRepository, BusquedaPublicacionesReadRepository>();
         services.AddScoped<IExplorarReadRepository, ExplorarReadRepository>();
         services.AddScoped<IAsignadorRolesUsuario, AsignadorRolesUsuario>();
