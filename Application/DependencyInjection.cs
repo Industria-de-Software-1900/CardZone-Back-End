@@ -20,6 +20,8 @@ using Application.Features.Verificacion.Interfaces;
 using Application.Features.Verificacion.Services;
 using Application.Features.Catalogos.Interfaces;
 using Application.Features.Catalogos.Services;
+using Application.Features.Resenas.Interfaces;
+using Application.Features.Resenas.Services;
 using Application.Features.Publicaciones.Interfaces;
 using Application.Features.Publicaciones.Services;
 using Application.Features.Vendedor.Interfaces;
@@ -64,6 +66,8 @@ public static class DependencyInjection
         services.AddScoped<IObtenerExplorar, ObtenerExplorar>();
         services.AddScoped<IObtenerDetallePublicacion, ObtenerDetallePublicacion>();
         services.AddScoped<IObtenerPublicacionesSimilares, ObtenerPublicacionesSimilares>();
+        services.AddScoped<ICalificarPedido, CalificarPedido>();
+        services.AddScoped<IListarResenasUsuario, ListarResenasUsuario>();
 
         // HU-15.5: la caché de IProveedorPrecios la agrega AddInfrastructure() con un decorator.
         services.AddScoped<IProveedorPrecios, ProveedorPrecios>();
