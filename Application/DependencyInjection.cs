@@ -24,6 +24,8 @@ using Application.Features.Publicaciones.Interfaces;
 using Application.Features.Publicaciones.Services;
 using Application.Features.Vendedor.Interfaces;
 using Application.Features.Vendedor.Services;
+using Application.Features.Pagos.Interfaces;
+using Application.Features.Pagos.Services;
 
 
 namespace CardZone.Application;
@@ -70,6 +72,15 @@ public static class DependencyInjection
         services.AddScoped<IListarPrecios, ListarPrecios>();
         services.AddScoped<IActualizarPrecio, ActualizarPrecio>();
         services.AddScoped<IObtenerResumenVendedor, ObtenerResumenVendedor>();
+
+        // HU-10.1: pago por comprobante. Cambiar a pasarela = registrar otra implementación de IPagoService.
+        services.AddScoped<IPagoService, PagoPorTransferenciaService>();
+        services.AddScoped<IObtenedorPedidoParaPago, ObtenedorPedidoParaPago>();
+        services.AddScoped<IObtenerPago, ObtenerPago>();
+        services.AddScoped<ISubirComprobante, SubirComprobante>();
+        services.AddScoped<IConfirmarPago, ConfirmarPago>();
+        services.AddScoped<IRechazarPago, RechazarPago>();
+        services.AddScoped<IAlertarPagosSinRespuesta, AlertarPagosSinRespuesta>();
         services.AddSingleton(TimeProvider.System);
         return services;
     }

@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace Infrastructure.Persistence.Configurations;
 
 /// <summary>
-/// Mapeo parcial de pedido (lo que consultan HU-02.4 y HU-10.2); HU-05.1 lo completa.
+/// Mapeo parcial de pedido (lo que usan HU-02.4, HU-10.1 y HU-10.2); HU-05.1 lo completa.
 /// </summary>
 public class PedidoConfiguration : IEntityTypeConfiguration<Pedido>
 {
@@ -29,6 +29,7 @@ public class PedidoConfiguration : IEntityTypeConfiguration<Pedido>
             .ValueGeneratedOnAddOrUpdate();
 
         builder.Property(p => p.CreadoEn).IsRequired();
+        builder.Property(p => p.ActualizadoEn).IsRequired();
 
         builder.HasOne<Publicacion>()
             .WithMany()
