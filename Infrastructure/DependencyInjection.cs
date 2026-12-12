@@ -5,6 +5,9 @@ using Application.Common.Options;
 using Application.Features.Busqueda.Interfaces;
 using Application.Features.Catalogos.Interfaces;
 using Application.Features.Explorar.Interfaces;
+using Application.Features.Notificaciones.Interfaces;
+using Application.Features.Pagos.Interfaces;
+using Infrastructure.Pagos;
 using Application.Features.Publicaciones.Interfaces;
 using Application.Features.Usuarios.Interfaces;
 using Application.Features.Verificacion.Interfaces;
@@ -125,6 +128,17 @@ public static class DependencyInjection
         services.AddScoped<IExplorarReadRepository, ExplorarReadRepository>();
         services.AddScoped<IAsignadorRolesUsuario, AsignadorRolesUsuario>();
         services.AddScoped<IResumenVendedorReadRepository, ResumenVendedorReadRepository>();
+
+        // HU-10.1: pagos por comprobante y alerta a moderación tras 48 h sin respuesta.
+        services.AddScoped<IPagoWriteRepository, PagoWriteRepository>();
+        services.AddScoped<IPagoReadRepository, PagoReadRepository>();
+        services.AddScoped<IPagosSinRespuestaReadRepository, PagosSinRespuestaReadRepository>();
+        services.AddScoped<INotificacionWriteRepository, NotificacionWriteRepository>();
+        services.AddOptions<AlertasPagosOptions>()
+            .BindConfiguration(AlertasPagosOptions.SectionName)
+            .Validate(o => o.IntervaloMinutos is > 0 and <= 1440, "AlertasPagos:IntervaloMinutos debe estar entre 1 y 1440.")
+            .ValidateOnStart();
+        services.AddHostedService<AlertasPagosSinRespuestaWorker>();
         return services;
     }
 }

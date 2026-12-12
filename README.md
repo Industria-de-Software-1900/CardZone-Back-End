@@ -291,6 +291,12 @@ Todos usan el prefijo `/api/v1`. El detalle de cada request y response está en 
 | GET | `/admin/precios` | Administrador | Precio vigente e historial de cada clave |
 | PUT | `/admin/precios/{clave}` | Administrador | Nuevo valor (inmediato o programado con `vigenteDesde`); auditado |
 | GET | `/vendedor/resumen` | Autenticado | Ventas del mes (hora de Honduras), pedidos por cobrar y acciones pendientes |
+| GET | `/pedidos/{id}/pago` | Comprador o vendedor | Estado del pago, comprobante y plazo de 48 h |
+| POST | `/pedidos/{id}/comprobante` | Comprador | Sube el comprobante (JPG/PNG/WebP o PDF, hasta 5 MB) en el campo `archivo` |
+| POST | `/pedidos/{id}/pago/confirmar` | Vendedor | Confirma el comprobante; el pedido pasa a Pagado |
+| POST | `/pedidos/{id}/pago/rechazar` | Vendedor | Rechaza el comprobante con `motivo` opcional; el pedido no avanza |
+
+Los comprobantes sin respuesta del vendedor en 48 h generan una notificación `PagoSinRespuesta` para cada administrador. La revisa una tarea en segundo plano cada `AlertasPagos:IntervaloMinutos` (60 por defecto).
 
 ---
 
