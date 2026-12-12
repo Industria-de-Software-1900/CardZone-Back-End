@@ -1,0 +1,20 @@
+# Solo entra al contexto lo que el Dockerfile copia.
+**/bin/
+**/obj/
+**/TestResults/
+**/*.user
+**/.vs/
+**/.vscode/
+**/.idea/
+Tests/
+.git/
+.github/
+.claude/
+CLAUDE.md*
+README.md
+Dockerfile
+.dockerignore
+**/.env
+**/.env.*
+**/appsettings.Development.json
+**/wwwroot/uploads/
