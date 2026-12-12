@@ -21,6 +21,9 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
     public DbSet<Pedido> Pedidos => Set<Pedido>();
     public DbSet<ConfiguracionPrecio> ConfiguracionesPrecio => Set<ConfiguracionPrecio>();
     public DbSet<AccionAdmin> AccionesAdmin => Set<AccionAdmin>();
+    public DbSet<Transaccion> Transacciones => Set<Transaccion>();
+    public DbSet<Conversacion> Conversaciones => Set<Conversacion>();
+    public DbSet<Oferta> Ofertas => Set<Oferta>();
 
     public async Task ExecuteInTransactionAsync(
         Func<CancellationToken, Task> operation,

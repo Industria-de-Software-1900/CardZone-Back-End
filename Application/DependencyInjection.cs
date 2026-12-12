@@ -22,6 +22,8 @@ using Application.Features.Catalogos.Interfaces;
 using Application.Features.Catalogos.Services;
 using Application.Features.Publicaciones.Interfaces;
 using Application.Features.Publicaciones.Services;
+using Application.Features.Vendedor.Interfaces;
+using Application.Features.Vendedor.Services;
 
 
 namespace CardZone.Application;
@@ -67,6 +69,7 @@ public static class DependencyInjection
         services.AddScoped<IProveedorPrecios, ProveedorPrecios>();
         services.AddScoped<IListarPrecios, ListarPrecios>();
         services.AddScoped<IActualizarPrecio, ActualizarPrecio>();
+        services.AddScoped<IObtenerResumenVendedor, ObtenerResumenVendedor>();
         services.AddSingleton(TimeProvider.System);
         return services;
     }

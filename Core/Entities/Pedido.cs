@@ -10,4 +10,10 @@ public class Pedido
     public Guid CompradorId { get; set; }
     public Guid VendedorId { get; set; }
     public string Estado { get; set; } = string.Empty;
+    public string MetodoPago { get; set; } = string.Empty;
+
+    /// <summary>Columna GENERATED ALWAYS (precio + costo_entrega): solo lectura.</summary>
+    public decimal Total { get; private set; }
+
+    public DateTimeOffset CreadoEn { get; set; }
 }
