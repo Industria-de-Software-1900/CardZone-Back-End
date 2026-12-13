@@ -10,6 +10,7 @@ public class ConflictoEstadoException : ReglaNegocioException
     public const string PedidoNoCompletado = "PEDIDO_NO_COMPLETADO";
     public const string ResenaDuplicada = "RESENA_DUPLICADA";
     public const string DestacadoActivo = "DESTACADO_ACTIVO";
+    public const string ReporteAbierto = "REPORTE_ABIERTO";
 
     public ConflictoEstadoException(string codigo, string message) : base(codigo, message) { }
 
