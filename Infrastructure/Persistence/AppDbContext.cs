@@ -36,6 +36,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
     public DbSet<Conversacion> Conversaciones => Set<Conversacion>();
     public DbSet<Mensaje> Mensajes => Set<Mensaje>();
     public DbSet<Bloqueo> Bloqueos => Set<Bloqueo>();
+    public DbSet<Reporte> Reportes => Set<Reporte>();
     public DbSet<PalabraRiesgo> PalabrasRiesgo => Set<PalabraRiesgo>();
     public DbSet<Oferta> Ofertas => Set<Oferta>();
 

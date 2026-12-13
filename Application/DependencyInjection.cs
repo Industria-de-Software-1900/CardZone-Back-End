@@ -33,6 +33,8 @@ using Application.Features.Mensajes.Interfaces;
 using Application.Features.Mensajes.Services;
 using Application.Features.Bloqueos.Interfaces;
 using Application.Features.Bloqueos.Services;
+using Application.Features.Reportes.Interfaces;
+using Application.Features.Reportes.Services;
 using Application.Features.Ofertas.Interfaces;
 using Application.Features.Ofertas.Services;
 using Application.Features.Verificaciones.Services;
@@ -187,6 +189,9 @@ public static class DependencyInjection
         services.AddScoped<IListarBloqueos, ListarBloqueos>();
         services.AddScoped<IBloquearUsuario, BloquearUsuario>();
         services.AddScoped<IDesbloquearUsuario, DesbloquearUsuario>();
+
+        // HU-08.2: reportes de estafas y contenido indebido (la cola de moderación llega en HU-15.2).
+        services.AddScoped<ICrearReporte, CrearReporte>();
 
 
         // HU-14.2: dispositivos (el push es un canal más: EnviadorNotificacionPush en AddInfrastructure()).

@@ -22,6 +22,7 @@ using Application.Features.Verificacion.Interfaces;
 using Application.Features.Verificaciones.Interfaces;
 using Application.Features.Mensajes.Interfaces;
 using Application.Features.Bloqueos.Interfaces;
+using Application.Features.Reportes.Interfaces;
 using Application.Features.Vendedor.Interfaces;
 using Application.Features.Resenas.Interfaces;
 using CardZone.Infrastructure.Identity;
@@ -190,6 +191,9 @@ public static class DependencyInjection
         // HU-07.3: bloqueos y palabras de riesgo (cacheadas 10 min).
         services.AddScoped<IBloqueoRepository, BloqueoRepository>();
         services.AddScoped<IBloqueosReadRepository, BloqueosReadRepository>();
+
+        // HU-08.2: reportes.
+        services.AddScoped<IReporteRepository, ReporteRepository>();
         services.AddScoped<IPalabrasRiesgoProvider, PalabrasRiesgoProvider>();
         services.Decorar<IPalabrasRiesgoProvider, PalabrasRiesgoProviderCacheado>();
 
