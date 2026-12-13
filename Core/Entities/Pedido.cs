@@ -20,6 +20,8 @@ public class Pedido
     public decimal CostoEntrega { get; set; }
     public string TipoEntrega { get; set; } = string.Empty;
     public string? PuntoEncuentro { get; set; }
+    public string? NumeroGuia { get; set; }
+    public string? GuiaEnvioUrl { get; set; }
 
     /// <summary>Columna GENERATED ALWAYS (precio + costo_entrega): solo lectura, nunca se persiste.</summary>
     public decimal Total { get; init; }
@@ -123,6 +125,85 @@ public class Pedido
         ActualizadoEn = ahora;
         return HistorialEstadoPedido.Crear(Id, Estado, Estado, usuarioId, NotaRechazoPago.Crear(motivo), ahora);
     }
+
+    // ---------- HU-05.2: máquina de estados ----------
+
+    public const string CodigoTransicionInvalida = "TRANSICION_INVALIDA";
+    public const string CodigoGuiaObligatoria = "GUIA_OBLIGATORIA";
+    public const int LongitudMaximaNumeroGuia = 60;
+    public const int LongitudMaximaGuiaUrl = 500;
+    public const string NotaEnviado = "Pedido enviado";
+    public const string NotaEnPuntoEntrega = "Listo en el punto de entrega";
+    public const string NotaRecibido = "El comprador confirmó que lo recibió";
+    public const string NotaRecibidoAutomatico = "Completado automáticamente: sin confirmación del comprador";
+    public const string NotaCompletado = "Pedido completado";
+    public const string NotaCancelado = "Pedido cancelado";
+
+    /// <summary>Pedido ya en camino o en el punto de entrega: espera la confirmación del comprador.</summary>
+    public bool EstaEnEntrega => Estado is EstadosPedido.Enviado or EstadosPedido.EnPuntoEntrega;
+
+    /// <summary>
+    /// Pagado → Enviado (encomienda, con número de guía) o EnPuntoEntrega (en persona). Con efectivo o contra
+    /// entrega el pago ocurre al entregar, así que también sale desde Pendiente.
+    /// </summary>
+    public HistorialEstadoPedido MarcarEnviado(Guid vendedorId, string? numeroGuia, string? guiaEnvioUrl, DateTimeOffset ahora)
+    {
+        var pagaAlEntregar = MetodoPago != MetodosPagoPublicacion.Transferencia;
+        var puedeSalir = Estado == EstadosPedido.Pagado || (pagaAlEntregar && Estado == EstadosPedido.Pendiente);
+        if (!puedeSalir)
+        {
+            throw TransicionInvalida(Estado == EstadosPedido.Pendiente
+                ? "El pedido se paga por transferencia: primero confirma el comprobante."
+                : $"Un pedido en estado {Estado} no se puede enviar.");
+        }
+
+        var encomienda = TipoEntrega == TiposEntregaPublicacion.Encomienda;
+        if (encomienda && string.IsNullOrWhiteSpace(numeroGuia))
+            throw new ReglaNegocioException(CodigoGuiaObligatoria, "Indica el número de guía de la encomienda.");
+
+        var anterior = Estado;
+        Estado = encomienda ? EstadosPedido.Enviado : EstadosPedido.EnPuntoEntrega;
+        NumeroGuia = encomienda ? numeroGuia!.Trim() : null;
+        GuiaEnvioUrl = encomienda && !string.IsNullOrWhiteSpace(guiaEnvioUrl) ? guiaEnvioUrl.Trim() : null;
+        ActualizadoEn = ahora;
+        return HistorialEstadoPedido.Crear(Id, anterior, Estado, vendedorId, encomienda ? NotaEnviado : NotaEnPuntoEntrega, ahora);
+    }
+
+    /// <summary>
+    /// Enviado o EnPuntoEntrega → Recibido → Completado. Sin usuario (null) es el cierre automático a los
+    /// 7 días. Devuelve los dos registros del historial.
+    /// </summary>
+    public IReadOnlyList<HistorialEstadoPedido> ConfirmarRecibido(Guid? usuarioId, DateTimeOffset ahora)
+    {
+        if (!EstaEnEntrega)
+            throw TransicionInvalida($"Un pedido en estado {Estado} no se puede marcar como recibido.");
+
+        var anterior = Estado;
+        var recibido = HistorialEstadoPedido.Crear(
+            Id, anterior, EstadosPedido.Recibido, usuarioId, usuarioId is null ? NotaRecibidoAutomatico : NotaRecibido, ahora);
+        var completado = HistorialEstadoPedido.Crear(
+            Id, EstadosPedido.Recibido, EstadosPedido.Completado, usuarioId, NotaCompletado, ahora);
+
+        Estado = EstadosPedido.Completado;
+        ActualizadoEn = ahora;
+        return [recibido, completado];
+    }
+
+    /// <summary>Pendiente o Pagado → Cancelado (antes de enviar).</summary>
+    public HistorialEstadoPedido Cancelar(Guid usuarioId, string? motivo, DateTimeOffset ahora)
+    {
+        if (Estado is not (EstadosPedido.Pendiente or EstadosPedido.Pagado))
+            throw TransicionInvalida($"Un pedido en estado {Estado} ya no se puede cancelar.");
+
+        var anterior = Estado;
+        Estado = EstadosPedido.Cancelado;
+        ActualizadoEn = ahora;
+        var nota = string.IsNullOrWhiteSpace(motivo) ? NotaCancelado : $"{NotaCancelado}: {motivo.Trim()}";
+        return HistorialEstadoPedido.Crear(Id, anterior, Estado, usuarioId, nota, ahora);
+    }
+
+    private static ReglaNegocioException TransicionInvalida(string mensaje) =>
+        new(CodigoTransicionInvalida, mensaje);
 
     public const string CodigoMetodoSinComprobante = "METODO_SIN_COMPROBANTE";
     public const string NotaComprobanteConfirmado = "Comprobante confirmado";

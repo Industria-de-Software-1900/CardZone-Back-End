@@ -9,6 +9,7 @@ using Application.Features.Explorar.Interfaces;
 using Application.Features.Notificaciones.Interfaces;
 using Application.Features.Pagos.Interfaces;
 using Infrastructure.Pagos;
+using Infrastructure.Pedidos;
 using Infrastructure.Eventos;
 using Infrastructure.Notifications.TiempoReal;
 using Application.Features.Publicaciones.Interfaces;
@@ -172,6 +173,12 @@ public static class DependencyInjection
             .Validate(o => o.IntervaloMinutos is > 0 and <= 1440, "AlertasPagos:IntervaloMinutos debe estar entre 1 y 1440.")
             .ValidateOnStart();
         services.AddHostedService<AlertasPagosSinRespuestaWorker>();
+
+        services.AddOptions<CompletarPedidosOptions>()
+            .BindConfiguration(CompletarPedidosOptions.SectionName)
+            .Validate(o => o.IntervaloMinutos is > 0 and <= 1440, "CompletarPedidos:IntervaloMinutos debe estar entre 1 y 1440.")
+            .ValidateOnStart();
+        services.AddHostedService<CompletarPedidosWorker>();
         return services;
     }
 }

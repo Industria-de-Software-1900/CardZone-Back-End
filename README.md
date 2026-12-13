@@ -298,6 +298,9 @@ Todos usan el prefijo `/api/v1`. El detalle de cada request y response está en 
 | GET | `/admin/auditoria` | Administrador | Acciones de administradores (`adminId`, `desde`/`hasta`) |
 | GET | `/vendedor/resumen` | Autenticado | Ventas del mes (hora de Honduras), pedidos por cobrar y acciones pendientes |
 | POST | `/pedidos` | Contacto verificado | Compra al precio publicado: `{ publicacionId, metodoPago, tipoEntrega, puntoEncuentro }`. Valida que el vendedor acepte el método y la entrega (422), efectivo solo en persona y contra entrega solo con encomienda (400). Reserva la publicación (`EnNegociacion`, sale de búsqueda) y calcula `total = precio + costoEntrega` (el envío solo con encomienda). Anuncio propio: 400. Ya comprado por otra persona: 409 `PUBLICACION_NO_DISPONIBLE` |
+| POST | `/pedidos/{id}/enviar` | Vendedor | `{ numeroGuia, guiaEnvioUrl }`. Pagado → Enviado (encomienda, `numeroGuia` obligatorio) o EnPuntoEntrega (en persona). Con efectivo o contra entrega también desde Pendiente |
+| POST | `/pedidos/{id}/recibido` | Comprador | Enviado o EnPuntoEntrega → Recibido → Completado; la publicación queda Vendida |
+| POST | `/pedidos/{id}/cancelar` | Comprador o vendedor | `{ motivo }` opcional. Desde Pendiente o Pagado; la publicación vuelve a Activa |
 | GET | `/pedidos/{id}/pago` | Comprador o vendedor | Estado del pago, comprobante y plazo de 48 h |
 | POST | `/pedidos/{id}/comprobante` | Comprador | Sube el comprobante (JPG/PNG/WebP o PDF, hasta 5 MB) en el campo `archivo` |
 | POST | `/pedidos/{id}/pago/confirmar` | Vendedor | Confirma el comprobante; el pedido pasa a Pagado |
@@ -308,6 +311,8 @@ Todos usan el prefijo `/api/v1`. El detalle de cada request y response está en 
 | POST | `/notificaciones/leer-todas` | Autenticado | Marca todas como leídas |
 | GET | `/notificaciones/preferencias` | Autenticado | Canales (App, Correo, Push) por tipo de aviso |
 | PUT | `/notificaciones/preferencias` | Autenticado | Cambia canales; los avisos de pagos y seguridad no se pueden desactivar (422 `PREFERENCIA_OBLIGATORIA`) |
+
+**Estados del pedido (HU-05.2):** Pendiente → Pagado → Enviado o EnPuntoEntrega → Recibido → Completado; Cancelado solo desde Pendiente o Pagado. Una transición inválida responde 422 `TRANSICION_INVALIDA` y cada cambio queda en `historial_estado_pedido`. Si el comprador no confirma, el pedido se completa solo a los 7 días del envío: lo revisa una tarea en segundo plano cada `CompletarPedidos:IntervaloMinutos` (60 por defecto; `CompletarPedidos:Habilitado=false` la apaga).
 
 **Administración (HU-15.1):** todo `/admin` exige rol Administrador o Super_Administrador (política `SoloAdmin`; 403 al resto). Las consultas se paginan con `pagina` (desde 1) y `tamanoPagina` (1 a 100, 20 por defecto); `desde` es inclusive y `hasta` exclusive. Cada POST, PUT, PATCH o DELETE de administrador lleva `[Auditar]` y queda en `accion_admin` (admin, IP, antes y después) en la misma transacción que el cambio: si la acción falla, no se audita, y si la auditoría falla, el cambio se revierte.
 
