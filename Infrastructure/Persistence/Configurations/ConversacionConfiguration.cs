@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Infrastructure.Persistence.Configurations;
 
-/// <summary>Mapeo parcial de conversacion (lo que consulta HU-10.2); HU-07.1 lo completa.</summary>
+/// <summary>Tabla conversacion. ultimo_mensaje_en lo maneja el chat (HU-07.1).</summary>
 public class ConversacionConfiguration : IEntityTypeConfiguration<Conversacion>
 {
     public void Configure(EntityTypeBuilder<Conversacion> builder)
@@ -13,6 +13,8 @@ public class ConversacionConfiguration : IEntityTypeConfiguration<Conversacion>
 
         builder.HasKey(c => c.Id);
         builder.Property(c => c.Id).ValueGeneratedOnAdd();
+
+        builder.Property(c => c.CreadoEn).IsRequired();
 
         builder.HasOne<Publicacion>()
             .WithMany()

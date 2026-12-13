@@ -10,6 +10,8 @@ using Application.Features.Notificaciones.Interfaces;
 using Application.Features.Pagos.Interfaces;
 using Infrastructure.Pagos;
 using Infrastructure.Pedidos;
+using Infrastructure.Ofertas;
+using Application.Features.Ofertas.Interfaces;
 using Infrastructure.Eventos;
 using Infrastructure.Notifications.TiempoReal;
 using Application.Features.Publicaciones.Interfaces;
@@ -124,6 +126,9 @@ public static class DependencyInjection
         // HU-05.1: pedidos.
         services.AddScoped<IPedidoWriteRepository, PedidoWriteRepository>();
         services.AddScoped<IHistorialPedidosReadRepository, HistorialPedidosReadRepository>();
+        services.AddScoped<IOfertaRepository, OfertaRepository>();
+        // HU-07.2: provisional hasta que el chat (HU-07.1) esté en main.
+        services.AddScoped<IPublicadorChatOfertas, PublicadorChatOfertasLog>();
 
         // HU-15.1: consultas de administración, detalle de auditoría por solicitud y destacados.
         services.AddScoped<IContextoAuditoriaAdmin, ContextoAuditoriaAdmin>();
@@ -180,6 +185,12 @@ public static class DependencyInjection
             .Validate(o => o.IntervaloMinutos is > 0 and <= 1440, "CompletarPedidos:IntervaloMinutos debe estar entre 1 y 1440.")
             .ValidateOnStart();
         services.AddHostedService<CompletarPedidosWorker>();
+
+        services.AddOptions<VencerOfertasOptions>()
+            .BindConfiguration(VencerOfertasOptions.SectionName)
+            .Validate(o => o.IntervaloMinutos is > 0 and <= 1440, "VencerOfertas:IntervaloMinutos debe estar entre 1 y 1440.")
+            .ValidateOnStart();
+        services.AddHostedService<VencerOfertasWorker>();
         return services;
     }
 }

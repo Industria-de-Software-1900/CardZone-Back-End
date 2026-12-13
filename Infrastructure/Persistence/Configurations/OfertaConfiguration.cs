@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Infrastructure.Persistence.Configurations;
 
-/// <summary>Mapeo parcial de oferta (lo que consulta HU-10.2); HU-07.2 lo completa.</summary>
+/// <summary>Tabla oferta ([DB] HU-07.2).</summary>
 public class OfertaConfiguration : IEntityTypeConfiguration<Oferta>
 {
     public void Configure(EntityTypeBuilder<Oferta> builder)
@@ -15,6 +15,15 @@ public class OfertaConfiguration : IEntityTypeConfiguration<Oferta>
         builder.Property(o => o.Id).ValueGeneratedOnAdd();
 
         builder.Property(o => o.Estado).HasMaxLength(15).IsRequired();
+        builder.Property(o => o.Monto).HasPrecision(12, 2).IsRequired();
+        builder.Property(o => o.CreadaEn).IsRequired();
+
+        builder.HasOne<Oferta>()
+            .WithMany()
+            .HasForeignKey(o => o.OfertaPadreId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasIndex(o => new { o.ConversacionId, o.CreadaEn }).HasDatabaseName("ix_oferta_conversacion");
 
         builder.HasOne<Conversacion>()
             .WithMany()
