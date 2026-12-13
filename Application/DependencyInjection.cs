@@ -31,6 +31,8 @@ using Application.Features.Dispositivos.Services;
 using Application.Features.Notificaciones.Interfaces;
 using Application.Features.Notificaciones.Services;
 using Application.Features.Pagos.Interfaces;
+using Application.Features.Ofertas.Interfaces;
+using Application.Features.Ofertas.Services;
 using Application.Features.Pedidos.Interfaces;
 using Application.Features.Pedidos.Services;
 using Application.Common.Interfaces;
@@ -98,6 +100,16 @@ public static class DependencyInjection
 
         // HU-05.3: compras y ventas del usuario.
         services.AddScoped<IListarPedidos, ListarPedidos>();
+
+        // HU-07.2: ofertas (negociación de precio; aceptar crea el pedido con HU-05.1).
+        services.AddScoped<IOperadorNegociacion, OperadorNegociacion>();
+        services.AddScoped<ICrearOferta, CrearOferta>();
+        services.AddScoped<IObtenerOferta, ObtenerOferta>();
+        services.AddScoped<IListarOfertasConversacion, ListarOfertasConversacion>();
+        services.AddScoped<IAceptarOferta, AceptarOferta>();
+        services.AddScoped<IRechazarOferta, RechazarOferta>();
+        services.AddScoped<IContraofertar, Contraofertar>();
+        services.AddScoped<IVencerOfertas, VencerOfertas>();
 
         // HU-15.1: consultas de administración y confirmación de destacados.
         services.AddScoped<IListarUsuariosAdmin, ListarUsuariosAdmin>();

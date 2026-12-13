@@ -306,6 +306,13 @@ Todos usan el prefijo `/api/v1`. El detalle de cada request y response está en 
 | POST | `/pedidos/{id}/comprobante` | Comprador | Sube el comprobante (JPG/PNG/WebP o PDF, hasta 5 MB) en el campo `archivo` |
 | POST | `/pedidos/{id}/pago/confirmar` | Vendedor | Confirma el comprobante; el pedido pasa a Pagado |
 | POST | `/pedidos/{id}/pago/rechazar` | Vendedor | Rechaza el comprobante con `motivo` opcional; el pedido no avanza |
+| POST | `/ofertas` | Contacto verificado | `{ publicacionId, monto }`. El comprador ofrece entre el 50 % y menos del precio publicado (400 `errors.monto`); abre o reutiliza la conversación. Anuncio propio: 403. Anuncio que no está Activo o es solo intercambio: 409 `PublicacionNoActiva`. Ya tiene una oferta abierta ahí: 409 `OfertaActivaExistente` con `conversacionId` |
+| POST | `/conversaciones/{id}/ofertas` | Contacto verificado | `{ monto }`. Igual, dentro de una conversación existente |
+| GET | `/conversaciones/{id}/ofertas` | Comprador o vendedor | Negociaciones de la conversación, de la más antigua a la más reciente |
+| GET | `/ofertas/{id}` | Comprador o vendedor | La negociación de la oferta: `montoActual`, `estado`, `rondas`, `venceEn`, `pedidoId` |
+| POST | `/ofertas/{id}/aceptar` | La otra parte | Acepta el último monto y crea el pedido a ese precio (HU-05.1; pago y entrega se eligen entre los que acepta el vendedor, preferente transferencia y encomienda). Repetirlo devuelve el mismo pedido |
+| POST | `/ofertas/{id}/rechazar` | La otra parte | Rechaza la oferta; el comprador puede volver a ofertar |
+| POST | `/ofertas/{id}/contraofertar` | La otra parte | `{ monto }`. Crea una oferta hija y cierra la anterior (Contraofertada). El monto queda entre la última oferta del comprador y la última del vendedor (o el precio) |
 | GET | `/notificaciones` | Autenticado | Notificaciones, más recientes primero (`pagina`, `tamanoPagina`, `soloNoLeidas`) |
 | GET | `/notificaciones/no-leidas` | Autenticado | Contador de no leídas |
 | POST | `/notificaciones/{id}/leida` | Autenticado | Marca una como leída |
@@ -314,6 +321,8 @@ Todos usan el prefijo `/api/v1`. El detalle de cada request y response está en 
 | PUT | `/notificaciones/preferencias` | Autenticado | Cambia canales; los avisos de pagos y seguridad no se pueden desactivar (422 `PREFERENCIA_OBLIGATORIA`) |
 
 **Estados del pedido (HU-05.2):** Pendiente → Pagado → Enviado o EnPuntoEntrega → Recibido → Completado; Cancelado solo desde Pendiente o Pagado. Una transición inválida responde 422 `TRANSICION_INVALIDA` y cada cambio queda en `historial_estado_pedido`. Si el comprador no confirma, el pedido se completa solo a los 7 días del envío: lo revisa una tarea en segundo plano cada `CompletarPedidos:IntervaloMinutos` (60 por defecto; `CompletarPedidos:Habilitado=false` la apaga).
+
+**Ofertas (HU-07.2):** responde solo quien no hizo la última oferta (409 `NoEsSuTurno`; quien no participa, 403). Una oferta ya respondida responde 409 `OfertaResuelta` y una que pasó 48 h sin respuesta, 409 `OfertaVencida` (los 409 traen `code`). Una tarea en segundo plano marca las vencidas cada `VencerOfertas:IntervaloMinutos` (15 por defecto; `VencerOfertas:Habilitado=false` la apaga) y cada operación las detecta por su cuenta entre vueltas. Cada cambio publica un mensaje de sistema en el chat ("Ofreció L 900.00", "Contraofertó L 1,100.00", "Aceptó la oferta de L 1,100.00", "Rechazó la oferta", "La oferta venció sin respuesta"); mientras el chat (HU-07.1) no esté integrado, `PublicadorChatOfertasLog` solo lo registra en el log.
 
 **Administración (HU-15.1):** todo `/admin` exige rol Administrador o Super_Administrador (política `SoloAdmin`; 403 al resto). Las consultas se paginan con `pagina` (desde 1) y `tamanoPagina` (1 a 100, 20 por defecto); `desde` es inclusive y `hasta` exclusive. Cada POST, PUT, PATCH o DELETE de administrador lleva `[Auditar]` y queda en `accion_admin` (admin, IP, antes y después) en la misma transacción que el cambio: si la acción falla, no se audita, y si la auditoría falla, el cambio se revierte.
 

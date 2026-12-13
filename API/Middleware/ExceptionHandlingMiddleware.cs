@@ -91,6 +91,10 @@ public class ExceptionHandlingMiddleware
                 Instance = context.Request.Path
             };
             problem.Extensions["codigo"] = ex.Codigo;
+            // El front de ofertas (HU-07.2) lee "code"; se envían ambos nombres.
+            problem.Extensions["code"] = ex.Codigo;
+            foreach (var (clave, valor) in ex.Datos)
+                problem.Extensions[clave] = valor;
 
             context.Response.StatusCode = StatusCodes.Status409Conflict;
             await context.Response.WriteAsJsonAsync(problem);
