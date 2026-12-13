@@ -3,6 +3,7 @@ using Application.Common.Options;
 using Application.Features.Cuentas.DTOs;
 using Application.Features.Cuentas.Services;
 using Application.Features.Cuentas.Validators;
+using Core.Events;
 using Core.Exceptions;
 using Infrastructure.Identity;
 using FluentAssertions;
@@ -11,6 +12,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Time.Testing;
 using Moq;
 using Xunit;
 
@@ -22,6 +24,8 @@ public class RecuperacionContrasenaTests
     private readonly Mock<IServicioCorreo> _correoMock = new();
     private readonly Mock<IRefreshTokenRepository> _refreshRepoMock = new();
     private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
+    private readonly Mock<IPublicadorEventos> _eventosMock = new();
+    private static readonly DateTimeOffset Ahora = new(2026, 12, 12, 15, 0, 0, TimeSpan.Zero);
     private readonly IOptions<RecuperacionContrasenaOptions> _options;
 
     public RecuperacionContrasenaTests()
@@ -86,12 +90,16 @@ public class RecuperacionContrasenaTests
             _identityMock.Object,
             _refreshRepoMock.Object,
             _unitOfWorkMock.Object,
-            new RestablecerContrasenaRequestValidator());
+            new RestablecerContrasenaRequestValidator(),
+            _eventosMock.Object,
+            new FakeTimeProvider(Ahora));
 
         await useCase.EjecutarAsync(new RestablecerContrasenaRequest("pokemaster@cardzone.test", "token_valido", "NuevaClave123"));
 
         _refreshRepoMock.Verify(r => r.RevocarTodosPorUsuarioAsync(userId, It.IsAny<CancellationToken>()), Times.Once);
         _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+        // HU-14.1: aviso de seguridad obligatorio
+        _eventosMock.Verify(e => e.PublicarAsync(new ContrasenaRestablecida(userId, Ahora), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Theory]
@@ -107,7 +115,9 @@ public class RecuperacionContrasenaTests
             _identityMock.Object,
             _refreshRepoMock.Object,
             _unitOfWorkMock.Object,
-            new RestablecerContrasenaRequestValidator());
+            new RestablecerContrasenaRequestValidator(),
+            _eventosMock.Object,
+            new FakeTimeProvider(Ahora));
 
         var act = () => useCase.EjecutarAsync(
             new RestablecerContrasenaRequest("pokemaster@cardzone.test", tokenInvalido, "NuevaClave123"));
@@ -117,6 +127,7 @@ public class RecuperacionContrasenaTests
 
         _refreshRepoMock.Verify(r => r.RevocarTodosPorUsuarioAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
         _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+        _eventosMock.Verify(e => e.PublicarAsync(It.IsAny<ContrasenaRestablecida>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]

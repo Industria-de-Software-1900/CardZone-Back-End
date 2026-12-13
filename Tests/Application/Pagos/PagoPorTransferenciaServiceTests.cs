@@ -4,6 +4,7 @@ using Application.Features.Pagos.Services;
 using CardZone.Tests.Fakes;
 using Core.Constants;
 using Core.Entities;
+using Core.Events;
 using Core.Exceptions;
 using Core.Rules;
 using FluentAssertions;
@@ -18,6 +19,7 @@ public class PagoPorTransferenciaServiceTests
 {
     private readonly Mock<IPagoWriteRepository> _writeRepoMock = new();
     private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
+    private readonly Mock<IPublicadorEventos> _eventosMock = new();
     private readonly AlmacenamientoArchivosEnMemoria _almacenamiento = new();
     private readonly List<Transaccion> _transaccionesAgregadas = [];
     private readonly List<HistorialEstadoPedido> _historial = [];
@@ -31,12 +33,14 @@ public class PagoPorTransferenciaServiceTests
             .Callback<HistorialEstadoPedido>(_historial.Add);
 
         _service = new PagoPorTransferenciaService(
-            _writeRepoMock.Object, _almacenamiento, _unitOfWorkMock.Object, new FakeTimeProvider(Ahora));
+            _writeRepoMock.Object, _almacenamiento, _unitOfWorkMock.Object, new FakeTimeProvider(Ahora), _eventosMock.Object);
     }
 
     private void ConUltimoPago(Transaccion? pago) =>
         _writeRepoMock.Setup(r => r.ObtenerUltimoPagoAsync(PedidoId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(pago);
+
+    private void VerificarSinEventos() => _eventosMock.VerifyNoOtherCalls();
 
     private void VerificarGuardo(Times veces) =>
         _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), veces);
@@ -70,6 +74,8 @@ public class PagoPorTransferenciaServiceTests
         pago.CreadaEn.Should().Be(Ahora);
         pedido.Estado.Should().Be(EstadosPedido.Pendiente);
         VerificarGuardo(Times.Once());
+        _eventosMock.Verify(e => e.PublicarAsync(
+            new ComprobantePagoEnviado(PedidoId, CompradorId, VendedorId, Ahora), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -101,6 +107,7 @@ public class PagoPorTransferenciaServiceTests
         await act.Should().ThrowAsync<ConflictoEstadoException>().WithMessage("*espera a que el vendedor*");
         _almacenamiento.Archivos.Should().BeEmpty();
         VerificarGuardo(Times.Never());
+        VerificarSinEventos();
     }
 
     [Fact]
@@ -117,6 +124,7 @@ public class PagoPorTransferenciaServiceTests
         // Assert
         await act.Should().ThrowAsync<ConflictoEstadoException>().WithMessage("*ya fue confirmado*");
         VerificarGuardo(Times.Never());
+        VerificarSinEventos();
     }
 
     [Fact]
@@ -140,6 +148,7 @@ public class PagoPorTransferenciaServiceTests
         (await act.Should().ThrowAsync<ReglaNegocioException>())
             .Which.Codigo.Should().Be(global::Core.Entities.Pedido.CodigoMetodoSinComprobante);
         VerificarGuardo(Times.Never());
+        VerificarSinEventos();
     }
 
     [Fact]
@@ -157,6 +166,7 @@ public class PagoPorTransferenciaServiceTests
         await act.Should().ThrowAsync<InvalidOperationException>();
         _almacenamiento.Archivos.Should().BeEmpty();
         _almacenamiento.Eliminados.Should().ContainSingle();
+        VerificarSinEventos();
     }
 
     // ---------- Confirmación ----------
@@ -185,6 +195,8 @@ public class PagoPorTransferenciaServiceTests
         registro.UsuarioId.Should().Be(VendedorId);
         registro.Nota.Should().Be(global::Core.Entities.Pedido.NotaComprobanteConfirmado);
         VerificarGuardo(Times.Once());
+        _eventosMock.Verify(e => e.PublicarAsync(
+            new PagoConfirmado(PedidoId, CompradorId, VendedorId, Ahora), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -216,6 +228,7 @@ public class PagoPorTransferenciaServiceTests
         await act.Should().ThrowAsync<ConflictoEstadoException>().WithMessage("*No hay un comprobante pendiente*");
         pedido.Estado.Should().Be(EstadosPedido.Pendiente);
         VerificarGuardo(Times.Never());
+        VerificarSinEventos();
     }
 
     [Fact]
@@ -232,6 +245,7 @@ public class PagoPorTransferenciaServiceTests
         // Assert
         await act.Should().ThrowAsync<ConflictoEstadoException>();
         VerificarGuardo(Times.Never());
+        VerificarSinEventos();
     }
 
     [Fact]
@@ -243,6 +257,7 @@ public class PagoPorTransferenciaServiceTests
         // Assert
         await act.Should().ThrowAsync<ConflictoEstadoException>();
         VerificarGuardo(Times.Never());
+        VerificarSinEventos();
     }
 
     // ---------- Rechazo ----------
@@ -270,6 +285,9 @@ public class PagoPorTransferenciaServiceTests
         registro.Nota.Should().Be("Comprobante rechazado: El monto no coincide");
         NotaRechazoPago.ExtraerMotivo(registro.Nota).Should().Be("El monto no coincide");
         VerificarGuardo(Times.Once());
+        _eventosMock.Verify(e => e.PublicarAsync(
+            new PagoRechazado(PedidoId, CompradorId, VendedorId, "  El monto no coincide ", Ahora),
+            It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -300,5 +318,6 @@ public class PagoPorTransferenciaServiceTests
         await act.Should().ThrowAsync<ConflictoEstadoException>();
         _historial.Should().BeEmpty();
         VerificarGuardo(Times.Never());
+        VerificarSinEventos();
     }
 }

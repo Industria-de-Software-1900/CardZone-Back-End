@@ -1,10 +1,9 @@
-using Application.Common.Interfaces;
+using Application.Features.Notificaciones.DTOs;
 using Application.Features.Notificaciones.Interfaces;
 using Application.Features.Pagos.DTOs;
 using Application.Features.Pagos.Interfaces;
 using Application.Features.Pagos.Services;
 using Core.Constants;
-using Core.Entities;
 using FluentAssertions;
 using Microsoft.Extensions.Time.Testing;
 using Moq;
@@ -12,7 +11,10 @@ using static CardZone.Tests.Application.Pagos.PagosDePrueba;
 
 namespace CardZone.Tests.Application.Pagos;
 
-/// <summary>HU-10.1: vencimiento del plazo de 48 h → una alerta por moderador y comprobante.</summary>
+/// <summary>
+/// HU-10.1: vencimiento del plazo de 48 h → una alerta por moderador y comprobante, enviada por
+/// NotificacionService (HU-14.1) como aviso obligatorio de pagos.
+/// </summary>
 public class AlertarPagosSinRespuestaTests
 {
     private static readonly Guid AdminId = Guid.Parse("a0000000-0000-0000-0000-000000000201");
@@ -20,19 +22,21 @@ public class AlertarPagosSinRespuestaTests
     private static readonly Guid OtroPedidoId = Guid.Parse("c0000000-0000-0000-0000-000000000102");
 
     private readonly Mock<IPagosSinRespuestaReadRepository> _readRepoMock = new();
-    private readonly Mock<INotificacionWriteRepository> _notificacionesMock = new();
-    private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
-    private readonly List<Notificacion> _creadas = [];
+    private readonly Mock<INotificacionService> _notificacionesMock = new();
+    private readonly List<SolicitudNotificacion> _enviadas = [];
     private readonly AlertarPagosSinRespuesta _useCase;
 
     public AlertarPagosSinRespuestaTests()
     {
-        _notificacionesMock.Setup(n => n.Agregar(It.IsAny<Notificacion>())).Callback<Notificacion>(_creadas.Add);
+        _notificacionesMock
+            .Setup(n => n.NotificarAsync(It.IsAny<SolicitudNotificacion>(), It.IsAny<CancellationToken>()))
+            .Callback<SolicitudNotificacion, CancellationToken>((s, _) => _enviadas.Add(s))
+            .Returns(Task.CompletedTask);
         _readRepoMock.Setup(r => r.ListarModeradoresAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync([AdminId, SuperAdminId]);
 
         _useCase = new AlertarPagosSinRespuesta(
-            _readRepoMock.Object, _notificacionesMock.Object, _unitOfWorkMock.Object, new FakeTimeProvider(Ahora));
+            _readRepoMock.Object, _notificacionesMock.Object, new FakeTimeProvider(Ahora));
     }
 
     private void ConVencidos(params PagoSinRespuesta[] vencidos) =>
@@ -52,14 +56,12 @@ public class AlertarPagosSinRespuestaTests
 
         // Assert
         alertados.Should().Be(2);
-        _creadas.Should().HaveCount(4);
-        _creadas.Should().OnlyContain(n => n.Tipo == TiposNotificacion.PagoSinRespuesta
-                                           && n.Titulo == AlertarPagosSinRespuesta.Titulo
-                                           && n.CreadaEn == Ahora);
-        _creadas.Select(n => n.UsuarioId).Should().BeEquivalentTo([AdminId, SuperAdminId, AdminId, SuperAdminId]);
-        _creadas.Where(n => n.Enlace == $"/pedidos/{PedidoId}").Should().HaveCount(2)
-            .And.OnlyContain(n => n.Texto.Contains(PedidoId.ToString()) && n.Texto.Contains("48 horas"));
-        _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+        _enviadas.Should().HaveCount(4);
+        _enviadas.Should().OnlyContain(s => s.Tipo == TiposNotificacion.PagoSinRespuesta
+                                            && s.Titulo == AlertarPagosSinRespuesta.Titulo);
+        _enviadas.Select(s => s.UsuarioId).Should().BeEquivalentTo([AdminId, SuperAdminId, AdminId, SuperAdminId]);
+        _enviadas.Where(s => s.Enlace == $"/pedidos/{PedidoId}").Should().HaveCount(2)
+            .And.OnlyContain(s => s.Texto.Contains(PedidoId.ToString()) && s.Texto.Contains("48 horas"));
     }
 
     [Fact]
@@ -76,7 +78,7 @@ public class AlertarPagosSinRespuestaTests
     }
 
     [Fact]
-    public async Task Ejecutar_SinVencidos_NoNotificaNiGuarda()
+    public async Task Ejecutar_SinVencidos_NoNotifica()
     {
         // Arrange
         ConVencidos();
@@ -88,11 +90,10 @@ public class AlertarPagosSinRespuestaTests
         alertados.Should().Be(0);
         _notificacionesMock.VerifyNoOtherCalls();
         _readRepoMock.Verify(r => r.ListarModeradoresAsync(It.IsAny<CancellationToken>()), Times.Never);
-        _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
-    public async Task Ejecutar_SinModeradores_NoGuardaParaReintentarDespues()
+    public async Task Ejecutar_SinModeradores_NoNotificaParaReintentarDespues()
     {
         // Arrange
         ConVencidos(new PagoSinRespuesta(Guid.NewGuid(), PedidoId, Ahora.AddHours(-50)));
@@ -103,6 +104,6 @@ public class AlertarPagosSinRespuestaTests
 
         // Assert
         alertados.Should().Be(0);
-        _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+        _notificacionesMock.VerifyNoOtherCalls();
     }
 }

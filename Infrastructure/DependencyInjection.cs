@@ -8,6 +8,8 @@ using Application.Features.Explorar.Interfaces;
 using Application.Features.Notificaciones.Interfaces;
 using Application.Features.Pagos.Interfaces;
 using Infrastructure.Pagos;
+using Infrastructure.Eventos;
+using Infrastructure.Notifications.TiempoReal;
 using Application.Features.Publicaciones.Interfaces;
 using Application.Features.Usuarios.Interfaces;
 using Application.Features.Verificacion.Interfaces;
@@ -134,6 +136,15 @@ public static class DependencyInjection
         services.AddScoped<IPagoReadRepository, PagoReadRepository>();
         services.AddScoped<IPagosSinRespuestaReadRepository, PagosSinRespuestaReadRepository>();
         services.AddScoped<INotificacionWriteRepository, NotificacionWriteRepository>();
+
+        // HU-14.1: eventos de dominio y notificaciones por canal (Push lo agrega HU-14.2).
+        services.AddScoped<IPublicadorEventos, PublicadorEventos>();
+        services.AddScoped<INotificacionReadRepository, NotificacionReadRepository>();
+        services.AddScoped<IPreferenciaNotificacionReadRepository, PreferenciaNotificacionReadRepository>();
+        services.AddScoped<IPreferenciaNotificacionWriteRepository, PreferenciaNotificacionWriteRepository>();
+        services.AddSignalR();
+        services.AddScoped<IEnviadorNotificacion, EnviadorNotificacionTiempoReal>();
+        services.AddScoped<IEnviadorNotificacion, EnviadorNotificacionCorreo>();
         services.AddOptions<AlertasPagosOptions>()
             .BindConfiguration(AlertasPagosOptions.SectionName)
             .Validate(o => o.IntervaloMinutos is > 0 and <= 1440, "AlertasPagos:IntervaloMinutos debe estar entre 1 y 1440.")

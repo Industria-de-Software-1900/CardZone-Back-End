@@ -25,6 +25,11 @@ using Application.Features.Publicaciones.Services;
 using Application.Features.Vendedor.Interfaces;
 using Application.Features.Vendedor.Services;
 using Application.Features.Pagos.Interfaces;
+using Application.Common.Interfaces;
+using Application.Features.Notificaciones.Interfaces;
+using Application.Features.Notificaciones.Manejadores;
+using Application.Features.Notificaciones.Services;
+using Core.Events;
 using Application.Features.Pagos.Services;
 
 
@@ -81,6 +86,19 @@ public static class DependencyInjection
         services.AddScoped<IConfirmarPago, ConfirmarPago>();
         services.AddScoped<IRechazarPago, RechazarPago>();
         services.AddScoped<IAlertarPagosSinRespuesta, AlertarPagosSinRespuesta>();
+
+        // HU-14.1: notificaciones. Los canales (IEnviadorNotificacion) los registra AddInfrastructure().
+        services.AddScoped<INotificacionService, NotificacionService>();
+        services.AddScoped<IListarNotificaciones, ListarNotificaciones>();
+        services.AddScoped<IContarNotificacionesNoLeidas, ContarNotificacionesNoLeidas>();
+        services.AddScoped<IMarcarNotificacionLeida, MarcarNotificacionLeida>();
+        services.AddScoped<IMarcarTodasNotificacionesLeidas, MarcarTodasNotificacionesLeidas>();
+        services.AddScoped<IObtenerPreferenciasNotificacion, ObtenerPreferenciasNotificacion>();
+        services.AddScoped<IActualizarPreferenciasNotificacion, ActualizarPreferenciasNotificacion>();
+        services.AddScoped<IManejadorEvento<ComprobantePagoEnviado>, NotificarComprobantePagoEnviado>();
+        services.AddScoped<IManejadorEvento<PagoConfirmado>, NotificarPagoConfirmado>();
+        services.AddScoped<IManejadorEvento<PagoRechazado>, NotificarPagoRechazado>();
+        services.AddScoped<IManejadorEvento<ContrasenaRestablecida>, NotificarContrasenaRestablecida>();
         services.AddSingleton(TimeProvider.System);
         return services;
     }

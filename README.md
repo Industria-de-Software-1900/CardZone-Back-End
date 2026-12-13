@@ -296,6 +296,15 @@ Todos usan el prefijo `/api/v1`. El detalle de cada request y response está en 
 | POST | `/pedidos/{id}/pago/confirmar` | Vendedor | Confirma el comprobante; el pedido pasa a Pagado |
 | POST | `/pedidos/{id}/pago/rechazar` | Vendedor | Rechaza el comprobante con `motivo` opcional; el pedido no avanza |
 
+| GET | `/notificaciones` | Autenticado | Notificaciones, más recientes primero (`pagina`, `tamanoPagina`, `soloNoLeidas`) |
+| GET | `/notificaciones/no-leidas` | Autenticado | Contador de no leídas |
+| POST | `/notificaciones/{id}/leida` | Autenticado | Marca una como leída |
+| POST | `/notificaciones/leer-todas` | Autenticado | Marca todas como leídas |
+| GET | `/notificaciones/preferencias` | Autenticado | Canales (App, Correo, Push) por tipo de aviso |
+| PUT | `/notificaciones/preferencias` | Autenticado | Cambia canales; los avisos de pagos y seguridad no se pueden desactivar (422 `PREFERENCIA_OBLIGATORIA`) |
+
+**Aviso en vivo (SignalR):** conectar a `/hubs/notificaciones?access_token=<accessToken>` y escuchar el evento `NotificacionRecibida`, que trae el mismo objeto que `GET /notificaciones`.
+
 Los comprobantes sin respuesta del vendedor en 48 h generan una notificación `PagoSinRespuesta` para cada administrador. La revisa una tarea en segundo plano cada `AlertasPagos:IntervaloMinutos` (60 por defecto).
 
 ---

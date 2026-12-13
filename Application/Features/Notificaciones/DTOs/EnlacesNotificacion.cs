@@ -1,0 +1,9 @@
+namespace Application.Features.Notificaciones.DTOs;
+
+/// <summary>Rutas internas de la app que llevan las notificaciones (las abre el front y el push de HU-14.2).</summary>
+public static class EnlacesNotificacion
+{
+    public const string PrefijoPedido = "/pedidos/";
+
+    public static string Pedido(Guid pedidoId) => PrefijoPedido + pedidoId;
+}
