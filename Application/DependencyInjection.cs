@@ -31,6 +31,8 @@ using Application.Features.Dispositivos.Services;
 using Application.Features.Notificaciones.Interfaces;
 using Application.Features.Notificaciones.Services;
 using Application.Features.Pagos.Interfaces;
+using Application.Features.Pedidos.Interfaces;
+using Application.Features.Pedidos.Services;
 using Application.Common.Interfaces;
 using Application.Features.Notificaciones.Manejadores;
 using Core.Events;
@@ -82,6 +84,9 @@ public static class DependencyInjection
         services.AddScoped<IProveedorPrecios, ProveedorPrecios>();
         services.AddScoped<IListarPrecios, ListarPrecios>();
         services.AddScoped<IActualizarPrecio, ActualizarPrecio>();
+
+        // HU-05.1: crear pedido (reutilizado por la aceptación de ofertas, HU-07.2).
+        services.AddScoped<ICrearPedido, CrearPedido>();
 
         // HU-15.1: consultas de administración y confirmación de destacados.
         services.AddScoped<IListarUsuariosAdmin, ListarUsuariosAdmin>();

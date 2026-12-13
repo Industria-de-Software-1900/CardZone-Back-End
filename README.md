@@ -297,6 +297,7 @@ Todos usan el prefijo `/api/v1`. El detalle de cada request y response está en 
 | POST | `/admin/transacciones/{id}/confirmar` | Administrador | Confirma el pago de un destacado y lo activa desde ahora por los días del paquete (409 `DESTACADO_ACTIVO` si la publicación ya tiene uno); auditado |
 | GET | `/admin/auditoria` | Administrador | Acciones de administradores (`adminId`, `desde`/`hasta`) |
 | GET | `/vendedor/resumen` | Autenticado | Ventas del mes (hora de Honduras), pedidos por cobrar y acciones pendientes |
+| POST | `/pedidos` | Contacto verificado | Compra al precio publicado: `{ publicacionId, metodoPago, tipoEntrega, puntoEncuentro }`. Valida que el vendedor acepte el método y la entrega (422), efectivo solo en persona y contra entrega solo con encomienda (400). Reserva la publicación (`EnNegociacion`, sale de búsqueda) y calcula `total = precio + costoEntrega` (el envío solo con encomienda). Anuncio propio: 400. Ya comprado por otra persona: 409 `PUBLICACION_NO_DISPONIBLE` |
 | GET | `/pedidos/{id}/pago` | Comprador o vendedor | Estado del pago, comprobante y plazo de 48 h |
 | POST | `/pedidos/{id}/comprobante` | Comprador | Sube el comprobante (JPG/PNG/WebP o PDF, hasta 5 MB) en el campo `archivo` |
 | POST | `/pedidos/{id}/pago/confirmar` | Vendedor | Confirma el comprobante; el pedido pasa a Pagado |
