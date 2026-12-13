@@ -68,6 +68,23 @@ public class Publicacion
         ActualizadoEn = ahora;
     }
 
+    /// <summary>HU-05.2: el pedido se completó; la publicación queda Vendida.</summary>
+    public void MarcarVendida(DateTimeOffset ahora)
+    {
+        Estado = EstadosPublicacion.Vendida;
+        ActualizadoEn = ahora;
+    }
+
+    /// <summary>HU-05.2: el pedido se canceló; si seguía reservada, vuelve a estar a la venta.</summary>
+    public void LiberarReserva(DateTimeOffset ahora)
+    {
+        if (Estado != EstadosPublicacion.EnNegociacion)
+            return;
+
+        Estado = EstadosPublicacion.Activa;
+        ActualizadoEn = ahora;
+    }
+
     /// <summary>
     /// Activa → Pausada.
     /// </summary>

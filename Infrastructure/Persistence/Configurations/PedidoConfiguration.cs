@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace Infrastructure.Persistence.Configurations;
 
 /// <summary>
-/// Tabla pedido ([DB] HU-05.1). Columnas no mapeadas: guia_envio_url y numero_guia (HU de envío).
+/// Tabla pedido ([DB] HU-05.1, HU-05.2).
 /// </summary>
 public class PedidoConfiguration : IEntityTypeConfiguration<Pedido>
 {
@@ -27,6 +27,8 @@ public class PedidoConfiguration : IEntityTypeConfiguration<Pedido>
         builder.Property(p => p.CostoEntrega).HasPrecision(12, 2).IsRequired();
         builder.Property(p => p.TipoEntrega).HasMaxLength(12).IsRequired();
         builder.Property(p => p.PuntoEncuentro).HasMaxLength(200);
+        builder.Property(p => p.NumeroGuia).HasMaxLength(Pedido.LongitudMaximaNumeroGuia);
+        builder.Property(p => p.GuiaEnvioUrl).HasMaxLength(Pedido.LongitudMaximaGuiaUrl);
         builder.HasIndex(p => p.OfertaId).IsUnique();
 
         // GENERATED ALWAYS AS (precio + costo_entrega) STORED: nunca se asigna.

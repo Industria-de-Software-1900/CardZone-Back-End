@@ -10,6 +10,19 @@ public interface IPedidoWriteRepository
     /// </summary>
     Task<Publicacion?> BloquearPublicacionAsync(Guid publicacionId, CancellationToken cancellationToken = default);
 
+    /// <summary>Pedido con seguimiento; null si no existe.</summary>
+    Task<Pedido?> ObtenerPedidoAsync(Guid pedidoId, CancellationToken cancellationToken = default);
+
+    /// <summary>Publicación con seguimiento (sin bloqueo); null si no existe.</summary>
+    Task<Publicacion?> ObtenerPublicacionAsync(Guid publicacionId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// HU-05.2: pedidos Enviado o EnPuntoEntrega que llegaron a ese estado antes del límite (según el historial),
+    /// con seguimiento, los más antiguos primero.
+    /// </summary>
+    Task<IReadOnlyList<Pedido>> ListarEnEntregaDesdeAntesDeAsync(
+        DateTimeOffset limite, int maximo, CancellationToken cancellationToken = default);
+
     void Agregar(Pedido pedido);
 
     void AgregarHistorial(HistorialEstadoPedido historial);
