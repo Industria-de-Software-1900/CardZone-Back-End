@@ -6,6 +6,7 @@ using Application.Features.Publicaciones.Validators;
 using Core.Constants;
 using Core.Entities;
 using Core.Enums;
+using Core.Events;
 using Core.Exceptions;
 using Core.Rules;
 using FluentAssertions;
@@ -26,6 +27,7 @@ public class CrearPublicacionTests
     private readonly Mock<IAsignadorRolesUsuario> _asignadorRolesMock = new();
     private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
     private readonly Mock<ICurrentUserService> _currentUserMock = new();
+    private readonly Mock<IPublicadorEventos> _eventosMock = new();
     private readonly CrearPublicacion _useCase;
     private Publicacion? _publicacionGuardada;
 
@@ -55,7 +57,8 @@ public class CrearPublicacionTests
             _asignadorRolesMock.Object,
             _unitOfWorkMock.Object,
             _currentUserMock.Object,
-            new FakeTimeProvider(Ahora));
+            new FakeTimeProvider(Ahora),
+            _eventosMock.Object);
     }
 
     private Publicacion Guardada() =>
@@ -365,6 +368,18 @@ public class CrearPublicacionTests
         _asignadorRolesMock.Verify(
             a => a.AgregarRolAsync(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
         _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+        _eventosMock.Verify(e => e.PublicarAsync(It.IsAny<PublicacionActivada>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task EjecutarAsync_CartaValida_PublicaPublicacionActivadaParaLasAlertas()
+    {
+        var response = await _useCase.EjecutarAsync(CartaValida());
+
+        var publicacion = Guardada();
+        _eventosMock.Verify(e => e.PublicarAsync(
+            new PublicacionActivada(response.Id, UsuarioId, publicacion.Titulo, Ahora),
+            It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]

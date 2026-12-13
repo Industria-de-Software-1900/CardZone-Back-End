@@ -2,7 +2,9 @@ using Application.Features.Administracion.Interfaces;
 using Infrastructure.Auditoria;
 using Application.Common.Interfaces;
 using Application.Common.Options;
+using Application.Features.Alertas.Interfaces;
 using Application.Features.Busqueda.Interfaces;
+using Application.Features.Deseos.Interfaces;
 using Application.Features.Catalogos.Interfaces;
 using Application.Features.Explorar.Interfaces;
 using Application.Features.Notificaciones.Interfaces;
@@ -146,6 +148,12 @@ public static class DependencyInjection
         services.AddSignalR();
         services.AddScoped<IEnviadorNotificacion, EnviadorNotificacionTiempoReal>();
         services.AddScoped<IEnviadorNotificacion, EnviadorNotificacionCorreo>();
+
+        // HU-03.4: lista de deseos y alertas de búsqueda.
+        services.AddScoped<IListaDeseosRepository, ListaDeseosRepository>();
+        services.AddScoped<IListaDeseosReadRepository, ListaDeseosReadRepository>();
+        services.AddScoped<IAlertaBusquedaRepository, AlertaBusquedaRepository>();
+        services.AddScoped<IAlertasCoincidentesReadRepository, AlertasCoincidentesReadRepository>();
 
         // HU-14.2: dispositivos y canal Push (Firebase Cloud Messaging; Simulador por defecto).
         services.AddScoped<IDispositivoRepository, DispositivoRepository>();

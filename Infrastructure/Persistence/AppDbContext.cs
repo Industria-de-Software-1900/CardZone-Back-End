@@ -25,6 +25,8 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
     public DbSet<Transaccion> Transacciones => Set<Transaccion>();
     public DbSet<HistorialEstadoPedido> HistorialEstadosPedido => Set<HistorialEstadoPedido>();
     public DbSet<Notificacion> Notificaciones => Set<Notificacion>();
+    public DbSet<ListaDeseo> Deseos => Set<ListaDeseo>();
+    public DbSet<AlertaBusqueda> AlertasBusqueda => Set<AlertaBusqueda>();
     public DbSet<DispositivoUsuario> Dispositivos => Set<DispositivoUsuario>();
     public DbSet<PreferenciaNotificacion> PreferenciasNotificacion => Set<PreferenciaNotificacion>();
     public DbSet<Conversacion> Conversaciones => Set<Conversacion>();

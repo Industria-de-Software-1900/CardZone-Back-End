@@ -278,6 +278,13 @@ Todos usan el prefijo `/api/v1`. El detalle de cada request y response está en 
 | GET | `/catalogos` | Público | Catálogos del formulario de publicar |
 | GET | `/catalogos/ciudades` | Público | Ciudades |
 | GET | `/explorar` | Público | Portada: Cartas, Videojuegos y Recientes |
+| GET | `/deseos` | Autenticado | Lista de deseos, más recientes primero (`pagina`, `tamanoPagina`); `disponible` = sigue Activa |
+| PUT | `/deseos/{publicacionId}` | Autenticado | Agrega a la lista de deseos (idempotente; no la propia) |
+| DELETE | `/deseos/{publicacionId}` | Autenticado | Quita de la lista de deseos (idempotente) |
+| GET | `/alertas` | Autenticado | Alertas de búsqueda del usuario |
+| POST | `/alertas` | Autenticado | Crea alerta: `texto`, `categoria` (código), `condicion`, `ciudad`, `precioMaximo`; máximo 10 activas (422 `LIMITE_ALERTAS`) |
+| PATCH | `/alertas/{id}` | Dueño | Activa o pausa (`{ "activa": true }`) |
+| DELETE | `/alertas/{id}` | Dueño | Borra la alerta |
 | GET | `/publicaciones/buscar` | Público | Búsqueda con texto, filtros, orden y paginación |
 | GET | `/publicaciones/{id}` | Público | Detalle de un anuncio |
 | GET | `/publicaciones/{id}/similares` | Público | Anuncios similares |

@@ -26,6 +26,10 @@ using Application.Features.Publicaciones.Interfaces;
 using Application.Features.Publicaciones.Services;
 using Application.Features.Vendedor.Interfaces;
 using Application.Features.Vendedor.Services;
+using Application.Features.Alertas.Interfaces;
+using Application.Features.Alertas.Services;
+using Application.Features.Deseos.Interfaces;
+using Application.Features.Deseos.Services;
 using Application.Features.Dispositivos.Interfaces;
 using Application.Features.Dispositivos.Services;
 using Application.Features.Notificaciones.Interfaces;
@@ -106,6 +110,16 @@ public static class DependencyInjection
         services.AddScoped<IManejadorEvento<PagoConfirmado>, NotificarPagoConfirmado>();
         services.AddScoped<IManejadorEvento<PagoRechazado>, NotificarPagoRechazado>();
         services.AddScoped<IManejadorEvento<ContrasenaRestablecida>, NotificarContrasenaRestablecida>();
+
+        // HU-03.4: lista de deseos y alertas de búsqueda.
+        services.AddScoped<IListarDeseos, ListarDeseos>();
+        services.AddScoped<IAgregarDeseo, AgregarDeseo>();
+        services.AddScoped<IQuitarDeseo, QuitarDeseo>();
+        services.AddScoped<IListarAlertas, ListarAlertas>();
+        services.AddScoped<ICrearAlerta, CrearAlerta>();
+        services.AddScoped<ICambiarEstadoAlerta, CambiarEstadoAlerta>();
+        services.AddScoped<IEliminarAlerta, EliminarAlerta>();
+        services.AddScoped<IManejadorEvento<PublicacionActivada>, NotificarAlertasBusqueda>();
 
         // HU-14.2: dispositivos (el push es un canal más: EnviadorNotificacionPush en AddInfrastructure()).
         services.AddScoped<IGestionarDispositivos, GestionarDispositivos>();
