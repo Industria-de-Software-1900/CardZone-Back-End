@@ -26,6 +26,10 @@ using Application.Features.Publicaciones.Interfaces;
 using Application.Features.Publicaciones.Services;
 using Application.Features.Vendedor.Interfaces;
 using Application.Features.Vendedor.Services;
+using Application.Features.Dispositivos.Interfaces;
+using Application.Features.Dispositivos.Services;
+using Application.Features.Notificaciones.Interfaces;
+using Application.Features.Notificaciones.Services;
 using Application.Features.Pagos.Interfaces;
 using Application.Features.Pagos.Services;
 
@@ -85,6 +89,10 @@ public static class DependencyInjection
         services.AddScoped<IConfirmarPago, ConfirmarPago>();
         services.AddScoped<IRechazarPago, RechazarPago>();
         services.AddScoped<IAlertarPagosSinRespuesta, AlertarPagosSinRespuesta>();
+
+        // HU-14.2: dispositivos y envío de push.
+        services.AddScoped<IGestionarDispositivos, GestionarDispositivos>();
+        services.AddScoped<INotificacionService, NotificacionService>();
         services.AddSingleton(TimeProvider.System);
         return services;
     }

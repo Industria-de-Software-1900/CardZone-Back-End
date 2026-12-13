@@ -137,6 +137,12 @@ public static class DependencyInjection
         services.AddScoped<IPagoReadRepository, PagoReadRepository>();
         services.AddScoped<IPagosSinRespuestaReadRepository, PagosSinRespuestaReadRepository>();
         services.AddScoped<INotificacionWriteRepository, NotificacionWriteRepository>();
+
+        // HU-14.2: dispositivos y push (Firebase Cloud Messaging; Simulador por defecto).
+        services.AddScoped<IDispositivoRepository, DispositivoRepository>();
+        services.AddScoped<IPreferenciaNotificacionRepository, PreferenciaNotificacionRepository>();
+        services.AddServicioPush(configuration);
+
         services.AddOptions<AlertasPagosOptions>()
             .BindConfiguration(AlertasPagosOptions.SectionName)
             .Validate(o => o.IntervaloMinutos is > 0 and <= 1440, "AlertasPagos:IntervaloMinutos debe estar entre 1 y 1440.")
