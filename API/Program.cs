@@ -6,6 +6,7 @@ using CardZone.API.Middleware;
 using CardZone.Application;
 using CardZone.Infrastructure;
 using Core.Constants;
+using Infrastructure.Notifications.TiempoReal;
 using Microsoft.AspNetCore.Authorization;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -24,7 +25,8 @@ builder.Services.AddCors(options =>
     {
         policy.WithOrigins("http://localhost:8081")
             .AllowAnyMethod()
-            .AllowAnyHeader();
+            .AllowAnyHeader()
+            .AllowCredentials(); // SignalR (negotiate) desde el navegador
     });
 });
 
@@ -64,4 +66,5 @@ if (app.Environment.IsDevelopment())
 
 
 app.MapControllers();
+app.MapHub<NotificacionesHub>(NotificacionesHub.Ruta);
 app.Run();

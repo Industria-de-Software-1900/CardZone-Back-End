@@ -8,6 +8,8 @@ using Application.Features.Explorar.Interfaces;
 using Application.Features.Notificaciones.Interfaces;
 using Application.Features.Pagos.Interfaces;
 using Infrastructure.Pagos;
+using Infrastructure.Eventos;
+using Infrastructure.Notifications.TiempoReal;
 using Application.Features.Publicaciones.Interfaces;
 using Application.Features.Usuarios.Interfaces;
 using Application.Features.Verificacion.Interfaces;
@@ -138,10 +140,19 @@ public static class DependencyInjection
         services.AddScoped<IPagosSinRespuestaReadRepository, PagosSinRespuestaReadRepository>();
         services.AddScoped<INotificacionWriteRepository, NotificacionWriteRepository>();
 
-        // HU-14.2: dispositivos y push (Firebase Cloud Messaging; Simulador por defecto).
+        // HU-14.1: eventos de dominio y notificaciones por canal.
+        services.AddScoped<IPublicadorEventos, PublicadorEventos>();
+        services.AddScoped<INotificacionReadRepository, NotificacionReadRepository>();
+        services.AddScoped<IPreferenciaNotificacionReadRepository, PreferenciaNotificacionReadRepository>();
+        services.AddScoped<IPreferenciaNotificacionWriteRepository, PreferenciaNotificacionWriteRepository>();
+        services.AddSignalR();
+        services.AddScoped<IEnviadorNotificacion, EnviadorNotificacionTiempoReal>();
+        services.AddScoped<IEnviadorNotificacion, EnviadorNotificacionCorreo>();
+
+        // HU-14.2: dispositivos y canal Push (Firebase Cloud Messaging; Simulador por defecto).
         services.AddScoped<IDispositivoRepository, DispositivoRepository>();
-        services.AddScoped<IPreferenciaNotificacionRepository, PreferenciaNotificacionRepository>();
         services.AddServicioPush(configuration);
+        services.AddScoped<IEnviadorNotificacion, EnviadorNotificacionPush>();
 
         services.AddOptions<AlertasPagosOptions>()
             .BindConfiguration(AlertasPagosOptions.SectionName)

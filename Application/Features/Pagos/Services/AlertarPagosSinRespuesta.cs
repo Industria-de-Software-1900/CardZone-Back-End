@@ -1,34 +1,32 @@
-using Application.Common.Interfaces;
+using Application.Features.Notificaciones.DTOs;
 using Application.Features.Notificaciones.Interfaces;
 using Application.Features.Pagos.Interfaces;
 using Core.Constants;
-using Core.Entities;
 using Core.Rules;
 
 namespace Application.Features.Pagos.Services;
 
 /// <summary>
-/// HU-10.1: si el vendedor no responde un comprobante en 48 h, se notifica a cada moderador.
-/// La lectura excluye los comprobantes ya alertados, así que repetir la ejecución no duplica alertas.
+/// HU-10.1: si el vendedor no responde un comprobante en 48 h, se notifica a cada moderador por todos
+/// los canales (HU-14.1, aviso obligatorio). La lectura excluye los comprobantes ya alertados, así que
+/// repetir la ejecución no duplica alertas.
 /// </summary>
 public class AlertarPagosSinRespuesta : IAlertarPagosSinRespuesta
 {
     public const string Titulo = "Pago sin respuesta del vendedor";
+    public const string PrefijoEnlacePedido = EnlacesNotificacion.PrefijoPedido;
 
     private readonly IPagosSinRespuestaReadRepository _readRepository;
-    private readonly INotificacionWriteRepository _notificaciones;
-    private readonly IUnitOfWork _unitOfWork;
+    private readonly INotificacionService _notificaciones;
     private readonly TimeProvider _timeProvider;
 
     public AlertarPagosSinRespuesta(
         IPagosSinRespuestaReadRepository readRepository,
-        INotificacionWriteRepository notificaciones,
-        IUnitOfWork unitOfWork,
+        INotificacionService notificaciones,
         TimeProvider timeProvider)
     {
         _readRepository = readRepository;
         _notificaciones = notificaciones;
-        _unitOfWork = unitOfWork;
         _timeProvider = timeProvider;
     }
 
@@ -50,17 +48,15 @@ public class AlertarPagosSinRespuesta : IAlertarPagosSinRespuesta
 
             foreach (var moderadorId in moderadores)
             {
-                _notificaciones.Agregar(Notificacion.Crear(
-                    moderadorId, TiposNotificacion.PagoSinRespuesta, Titulo, texto, EnlacePedido(pago.PedidoId), ahora));
+                await _notificaciones.NotificarAsync(new SolicitudNotificacion(
+                    moderadorId, TiposNotificacion.PagoSinRespuesta, Titulo, texto, EnlacePedido(pago.PedidoId)),
+                    cancellationToken);
             }
         }
 
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
         return vencidos.Count;
     }
 
-    public const string PrefijoEnlacePedido = "/pedidos/";
-
     /// <summary>Enlace de la alerta; también sirve para saber qué pedidos ya se alertaron.</summary>
-    public static string EnlacePedido(Guid pedidoId) => PrefijoEnlacePedido + pedidoId;
+    public static string EnlacePedido(Guid pedidoId) => EnlacesNotificacion.Pedido(pedidoId);
 }

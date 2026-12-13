@@ -1,88 +1,84 @@
 using Application.Common.Interfaces;
+using Application.Features.Notificaciones.DTOs;
 using Application.Features.Notificaciones.Interfaces;
-using Core.Constants;
 using Core.Entities;
+using Core.Rules;
+using Microsoft.Extensions.Logging;
 
 namespace Application.Features.Notificaciones.Services;
 
 /// <summary>
-/// HU-14.2: guarda la notificación (canal App) y manda el push (canal Push) a los teléfonos del usuario.
-/// El enlace interno viaja en los datos del push para que la app abra la pantalla correcta al tocarlo.
+/// HU-14.1: guarda la notificación (siempre) y la entrega por cada canal activo. Un canal que falla
+/// se registra y no impide los demás: la notificación ya quedó guardada y visible en la app.
 /// </summary>
 public class NotificacionService : INotificacionService
 {
-    public const string ClaveTipo = "tipo";
-    public const string ClaveEnlace = "enlace";
-    public const string ClaveNotificacionId = "notificacionId";
-
-    private readonly IPreferenciaNotificacionRepository _preferencias;
-    private readonly INotificacionWriteRepository _notificaciones;
-    private readonly IDispositivoRepository _dispositivos;
-    private readonly IServicioPush _push;
+    private readonly INotificacionWriteRepository _writeRepository;
+    private readonly INotificacionReadRepository _readRepository;
+    private readonly IPreferenciaNotificacionReadRepository _preferencias;
+    private readonly IEnumerable<IEnviadorNotificacion> _enviadores;
     private readonly IUnitOfWork _unitOfWork;
     private readonly TimeProvider _timeProvider;
+    private readonly ILogger<NotificacionService> _logger;
 
     public NotificacionService(
-        IPreferenciaNotificacionRepository preferencias,
-        INotificacionWriteRepository notificaciones,
-        IDispositivoRepository dispositivos,
-        IServicioPush push,
+        INotificacionWriteRepository writeRepository,
+        INotificacionReadRepository readRepository,
+        IPreferenciaNotificacionReadRepository preferencias,
+        IEnumerable<IEnviadorNotificacion> enviadores,
         IUnitOfWork unitOfWork,
-        TimeProvider timeProvider)
+        TimeProvider timeProvider,
+        ILogger<NotificacionService> logger)
     {
+        _writeRepository = writeRepository;
+        _readRepository = readRepository;
         _preferencias = preferencias;
-        _notificaciones = notificaciones;
-        _dispositivos = dispositivos;
-        _push = push;
+        _enviadores = enviadores;
         _unitOfWork = unitOfWork;
         _timeProvider = timeProvider;
+        _logger = logger;
     }
 
-    public async Task NotificarAsync(
-        Guid usuarioId,
-        string tipo,
-        string titulo,
-        string texto,
-        string? enlace,
-        CancellationToken cancellationToken = default)
+    public async Task NotificarAsync(SolicitudNotificacion solicitud, CancellationToken cancellationToken = default)
     {
-        Notificacion? notificacion = null;
+        var notificacion = Notificacion.Crear(
+            solicitud.UsuarioId, solicitud.Tipo, solicitud.Titulo, solicitud.Texto, solicitud.Enlace,
+            _timeProvider.GetUtcNow());
 
-        if (await _preferencias.EstaActivoAsync(usuarioId, tipo, CanalesNotificacion.App, cancellationToken))
-        {
-            notificacion = Notificacion.Crear(usuarioId, tipo, titulo, texto, enlace, _timeProvider.GetUtcNow());
-            _notificaciones.Agregar(notificacion);
-            await _unitOfWork.SaveChangesAsync(cancellationToken);
-        }
+        _writeRepository.Agregar(notificacion);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        // El push sale después de guardar: si Firebase tarda o falla, la notificación en la app ya existe.
-        if (await _preferencias.EstaActivoAsync(usuarioId, tipo, CanalesNotificacion.Push, cancellationToken))
-            await EnviarPushAsync(usuarioId, tipo, titulo, texto, enlace, notificacion, cancellationToken);
-    }
-
-    private async Task EnviarPushAsync(
-        Guid usuarioId,
-        string tipo,
-        string titulo,
-        string texto,
-        string? enlace,
-        Notificacion? notificacion,
-        CancellationToken cancellationToken)
-    {
-        var tokens = await _dispositivos.ListarTokensAsync(usuarioId, cancellationToken);
-        if (tokens.Count == 0)
+        var enviadores = await EnviadoresActivosAsync(solicitud, cancellationToken);
+        if (enviadores.Count == 0)
             return;
 
-        var datos = new Dictionary<string, string> { [ClaveTipo] = tipo };
-        if (!string.IsNullOrWhiteSpace(enlace))
-            datos[ClaveEnlace] = enlace;
-        if (notificacion is not null)
-            datos[ClaveNotificacionId] = notificacion.Id.ToString();
+        var destinatario = await _readRepository.ObtenerDestinatarioAsync(solicitud.UsuarioId, cancellationToken);
+        if (destinatario is null)
+            return; // Usuario inexistente: queda solo el registro.
 
-        var resultado = await _push.EnviarAsync(new MensajePush(titulo, texto, datos), tokens, cancellationToken);
+        foreach (var enviador in enviadores)
+        {
+            try
+            {
+                await enviador.EnviarAsync(notificacion, destinatario, cancellationToken);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _logger.LogError(ex, "No se pudo enviar la notificación {NotificacionId} ({Tipo}) por {Canal}.",
+                    notificacion.Id, notificacion.Tipo, enviador.Canal);
+            }
+        }
+    }
 
-        // Firebase dice que estos tokens ya no sirven (app desinstalada, token vencido): se borran.
-        if (resultado.TokensInvalidos.Count > 0)
-            await _dispositivos.EliminarTokensAsync(resultado.TokensInvalidos, cancellationToken);
+    private async Task<List<IEnviadorNotificacion>> EnviadoresActivosAsync(
+        SolicitudNotificacion solicitud,
+        CancellationToken cancellationToken)
+    {
+        if (CatalogoNotificaciones.EsObligatoria(solicitud.Tipo))
+            return _enviadores.ToList();
+
+        var desactivados = await _preferencias.ListarCanalesDesactivadosAsync(
+            solicitud.UsuarioId, solicitud.Tipo, cancellationToken);
+        return _enviadores.Where(e => !desactivados.Contains(e.Canal)).ToList();
     }
 }

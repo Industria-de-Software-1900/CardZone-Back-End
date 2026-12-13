@@ -1,4 +1,7 @@
 using Application.Common.DTOs;
+using Application.Common.Interfaces;
+using Application.Features.Notificaciones.Interfaces;
+using Application.Features.Notificaciones.Services;
 using Application.Features.Pagos.Services;
 using CardZone.Tests.Fakes;
 using CardZone.Infrastructure.Persistence;
@@ -6,7 +9,9 @@ using Core.Constants;
 using FluentAssertions;
 using Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
+using Moq;
 
 namespace CardZone.Tests.Integration.Pagos;
 
@@ -37,7 +42,7 @@ public class PagosIntegracionTests : IClassFixture<PagosIntegracionTests.DatosPa
     private static Guid Pedido(int n) => Guid.Parse($"31000000-0000-0000-0000-{n:D12}");
 
     private PagoPorTransferenciaService Servicio(AppDbContext db) =>
-        new(new PagoWriteRepository(db), _almacenamiento, db, _tiempo);
+        new(new PagoWriteRepository(db), _almacenamiento, db, _tiempo, Mock.Of<IPublicadorEventos>());
 
     /// <summary>Cada paso con su propio DbContext, como solicitudes HTTP distintas.</summary>
     private async Task EnSolicitudAsync(Func<AppDbContext, PagoPorTransferenciaService, Task> paso)
@@ -132,9 +137,12 @@ public class PagosIntegracionTests : IClassFixture<PagosIntegracionTests.DatosPa
         var alertar = async () =>
         {
             await using var db = _fixture.CrearDbContext();
-            return await new AlertarPagosSinRespuesta(
-                    new PagosSinRespuestaReadRepository(db), new NotificacionWriteRepository(db), db,
-                    new FakeTimeProvider(ahora))
+            var tiempo = new FakeTimeProvider(ahora);
+            var notificaciones = new NotificacionService(
+                new NotificacionWriteRepository(db), new NotificacionReadRepository(db),
+                new PreferenciaNotificacionReadRepository(db), Array.Empty<IEnviadorNotificacion>(), db, tiempo,
+                NullLogger<NotificacionService>.Instance);
+            return await new AlertarPagosSinRespuesta(new PagosSinRespuestaReadRepository(db), notificaciones, tiempo)
                 .EjecutarAsync();
         };
 

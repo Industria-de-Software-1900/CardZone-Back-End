@@ -2,6 +2,7 @@ using Application.Common.DTOs;
 using Application.Common.Interfaces;
 using Application.Features.Pagos.Interfaces;
 using Core.Entities;
+using Core.Events;
 using Core.Exceptions;
 
 namespace Application.Features.Pagos.Services;
@@ -17,17 +18,20 @@ public class PagoPorTransferenciaService : IPagoService
     private readonly IAlmacenamientoArchivos _almacenamiento;
     private readonly IUnitOfWork _unitOfWork;
     private readonly TimeProvider _timeProvider;
+    private readonly IPublicadorEventos _eventos;
 
     public PagoPorTransferenciaService(
         IPagoWriteRepository writeRepository,
         IAlmacenamientoArchivos almacenamiento,
         IUnitOfWork unitOfWork,
-        TimeProvider timeProvider)
+        TimeProvider timeProvider,
+        IPublicadorEventos eventos)
     {
         _writeRepository = writeRepository;
         _almacenamiento = almacenamiento;
         _unitOfWork = unitOfWork;
         _timeProvider = timeProvider;
+        _eventos = eventos;
     }
 
     public async Task RegistrarComprobanteAsync(
@@ -55,10 +59,10 @@ public class PagoPorTransferenciaService : IPagoService
             $"{CarpetaComprobantes}/{pedido.Id}",
             cancellationToken);
 
+        var ahora = _timeProvider.GetUtcNow();
         try
         {
-            _writeRepository.AgregarTransaccion(
-                Transaccion.CrearPagoConComprobante(pedido, url, _timeProvider.GetUtcNow()));
+            _writeRepository.AgregarTransaccion(Transaccion.CrearPagoConComprobante(pedido, url, ahora));
             await _unitOfWork.SaveChangesAsync(cancellationToken);
         }
         catch
@@ -67,6 +71,9 @@ public class PagoPorTransferenciaService : IPagoService
             await _almacenamiento.EliminarArchivoAsync(url, CancellationToken.None);
             throw;
         }
+
+        await _eventos.PublicarAsync(
+            new ComprobantePagoEnviado(pedido.Id, pedido.CompradorId, pedido.VendedorId, ahora), cancellationToken);
     }
 
     public async Task ConfirmarAsync(Pedido pedido, Guid vendedorId, CancellationToken cancellationToken = default)
@@ -78,6 +85,8 @@ public class PagoPorTransferenciaService : IPagoService
         _writeRepository.AgregarHistorial(pedido.MarcarPagado(vendedorId, ahora));
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await _eventos.PublicarAsync(
+            new PagoConfirmado(pedido.Id, pedido.CompradorId, vendedorId, ahora), cancellationToken);
     }
 
     public async Task RechazarAsync(
@@ -93,6 +102,8 @@ public class PagoPorTransferenciaService : IPagoService
         _writeRepository.AgregarHistorial(pedido.RegistrarPagoRechazado(vendedorId, motivo, ahora));
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await _eventos.PublicarAsync(
+            new PagoRechazado(pedido.Id, pedido.CompradorId, vendedorId, motivo, ahora), cancellationToken);
     }
 
     private async Task<Transaccion> ObtenerPagoPorDecidirAsync(Pedido pedido, CancellationToken cancellationToken)

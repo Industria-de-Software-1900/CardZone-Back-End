@@ -45,6 +45,18 @@ public static class AuthenticationExtensions
                     // Elimina los 5 minutos extra por defecto de .NET para respetar exactamente los 15 min
                     ClockSkew = TimeSpan.Zero
                 };
+
+                // SignalR por WebSocket no puede enviar el encabezado Authorization: el token llega en la query.
+                options.Events = new JwtBearerEvents
+                {
+                    OnMessageReceived = context =>
+                    {
+                        var token = context.Request.Query["access_token"];
+                        if (!string.IsNullOrEmpty(token) && context.HttpContext.Request.Path.StartsWithSegments("/hubs"))
+                            context.Token = token;
+                        return Task.CompletedTask;
+                    }
+                };
             });
 
         services.AddAuthorization();

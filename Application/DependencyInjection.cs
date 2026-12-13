@@ -31,6 +31,9 @@ using Application.Features.Dispositivos.Services;
 using Application.Features.Notificaciones.Interfaces;
 using Application.Features.Notificaciones.Services;
 using Application.Features.Pagos.Interfaces;
+using Application.Common.Interfaces;
+using Application.Features.Notificaciones.Manejadores;
+using Core.Events;
 using Application.Features.Pagos.Services;
 
 
@@ -90,9 +93,21 @@ public static class DependencyInjection
         services.AddScoped<IRechazarPago, RechazarPago>();
         services.AddScoped<IAlertarPagosSinRespuesta, AlertarPagosSinRespuesta>();
 
-        // HU-14.2: dispositivos y envío de push.
-        services.AddScoped<IGestionarDispositivos, GestionarDispositivos>();
+        // HU-14.1: notificaciones. Los canales (IEnviadorNotificacion) los registra AddInfrastructure().
         services.AddScoped<INotificacionService, NotificacionService>();
+        services.AddScoped<IListarNotificaciones, ListarNotificaciones>();
+        services.AddScoped<IContarNotificacionesNoLeidas, ContarNotificacionesNoLeidas>();
+        services.AddScoped<IMarcarNotificacionLeida, MarcarNotificacionLeida>();
+        services.AddScoped<IMarcarTodasNotificacionesLeidas, MarcarTodasNotificacionesLeidas>();
+        services.AddScoped<IObtenerPreferenciasNotificacion, ObtenerPreferenciasNotificacion>();
+        services.AddScoped<IActualizarPreferenciasNotificacion, ActualizarPreferenciasNotificacion>();
+        services.AddScoped<IManejadorEvento<ComprobantePagoEnviado>, NotificarComprobantePagoEnviado>();
+        services.AddScoped<IManejadorEvento<PagoConfirmado>, NotificarPagoConfirmado>();
+        services.AddScoped<IManejadorEvento<PagoRechazado>, NotificarPagoRechazado>();
+        services.AddScoped<IManejadorEvento<ContrasenaRestablecida>, NotificarContrasenaRestablecida>();
+
+        // HU-14.2: dispositivos (el push es un canal más: EnviadorNotificacionPush en AddInfrastructure()).
+        services.AddScoped<IGestionarDispositivos, GestionarDispositivos>();
         services.AddSingleton(TimeProvider.System);
         return services;
     }

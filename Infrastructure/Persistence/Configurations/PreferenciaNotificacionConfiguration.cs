@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Infrastructure.Persistence.Configurations;
 
-/// <summary>Tabla preferencia_notificacion (HU-14.1 la edita; HU-14.2 solo la consulta).</summary>
+/// <summary>Tabla preferencia_notificacion ([DB] HU-14.1).</summary>
 public class PreferenciaNotificacionConfiguration : IEntityTypeConfiguration<PreferenciaNotificacion>
 {
     public void Configure(EntityTypeBuilder<PreferenciaNotificacion> builder)

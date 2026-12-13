@@ -1,16 +1,12 @@
+using Application.Features.Notificaciones.DTOs;
+
 namespace Application.Features.Notificaciones.Interfaces;
 
 /// <summary>
-/// Punto único para avisar a un usuario. Respeta sus preferencias por canal: la notificación dentro de la app
-/// (canal App) y el push al teléfono (canal Push).
+/// Guarda la notificación y la envía por los canales activos del usuario. Los avisos obligatorios
+/// (pagos y seguridad) van por todos los canales sin mirar las preferencias.
 /// </summary>
 public interface INotificacionService
 {
-    Task NotificarAsync(
-        Guid usuarioId,
-        string tipo,
-        string titulo,
-        string texto,
-        string? enlace,
-        CancellationToken cancellationToken = default);
+    Task NotificarAsync(SolicitudNotificacion solicitud, CancellationToken cancellationToken = default);
 }
