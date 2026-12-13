@@ -285,6 +285,10 @@ Todos usan el prefijo `/api/v1`. El detalle de cada request y response está en 
 | POST | `/alertas` | Autenticado | Crea alerta: `texto`, `categoria` (código), `condicion`, `ciudad`, `precioMaximo`; máximo 10 activas (422 `LIMITE_ALERTAS`) |
 | PATCH | `/alertas/{id}` | Dueño | Activa o pausa (`{ "activa": true }`) |
 | DELETE | `/alertas/{id}` | Dueño | Borra la alerta |
+| POST | `/publicaciones/{id}/verificacion` | Dueño | Pide verificar una publicación activa → `{ estado: "Pendiente" }`; 409 si ya está verificada o en curso |
+| GET | `/verificaciones/pendientes?pagina=&tamano=` | Verificador | Cola de solicitudes (pendientes y las propias en revisión) |
+| GET | `/verificaciones/{id}` | Verificador | Detalle con fotos; la solicitud queda EnRevision y asignada al verificador |
+| POST | `/verificaciones/{id}/reporte` | Verificador | `{ autentico, condicionVerificada, observaciones }`; rechazo con motivo ≥ 10 caracteres |
 | GET | `/publicaciones/buscar` | Público | Búsqueda con texto, filtros, orden y paginación |
 | GET | `/publicaciones/{id}` | Público | Detalle de un anuncio |
 | GET | `/publicaciones/{id}/similares` | Público | Anuncios similares |

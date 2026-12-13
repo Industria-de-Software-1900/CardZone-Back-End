@@ -1,6 +1,8 @@
 using Application.Common.DTOs;
 using Application.Features.Publicaciones.DTOs;
 using Application.Features.Publicaciones.Interfaces;
+using Application.Features.Verificaciones.DTOs;
+using Application.Features.Verificaciones.Interfaces;
 using CardZone.API.Filters;
 using CardZone.Contracts.Publicaciones;
 using Microsoft.AspNetCore.Authorization;
@@ -190,6 +192,25 @@ public class PublicacionesController : ControllerBase
     {
         await reactivarPublicacion.EjecutarAsync(id, cancellationToken);
         return NoContent();
+    }
+
+    /// <summary>
+    /// HU-04.2: el vendedor pide verificar su publicación activa. 409 si ya está verificada o en curso.
+    /// </summary>
+    [HttpPost("{id:guid}/verificacion")]
+    [Authorize]
+    [ProducesResponseType(typeof(EstadoVerificacionDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<EstadoVerificacionDto>> SolicitarVerificacion(
+        [FromRoute] Guid id,
+        [FromServices] ISolicitarVerificacion solicitarVerificacion,
+        CancellationToken cancellationToken)
+    {
+        var estado = await solicitarVerificacion.EjecutarAsync(id, cancellationToken);
+        return StatusCode(StatusCodes.Status201Created, estado);
     }
 
     /// <summary>

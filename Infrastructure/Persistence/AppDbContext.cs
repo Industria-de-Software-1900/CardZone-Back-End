@@ -27,6 +27,8 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
     public DbSet<Notificacion> Notificaciones => Set<Notificacion>();
     public DbSet<ListaDeseo> Deseos => Set<ListaDeseo>();
     public DbSet<AlertaBusqueda> AlertasBusqueda => Set<AlertaBusqueda>();
+    public DbSet<SolicitudVerificacion> SolicitudesVerificacion => Set<SolicitudVerificacion>();
+    public DbSet<ReporteVerificacion> ReportesVerificacion => Set<ReporteVerificacion>();
     public DbSet<DispositivoUsuario> Dispositivos => Set<DispositivoUsuario>();
     public DbSet<PreferenciaNotificacion> PreferenciasNotificacion => Set<PreferenciaNotificacion>();
     public DbSet<Conversacion> Conversaciones => Set<Conversacion>();

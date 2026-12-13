@@ -28,6 +28,8 @@ using Application.Features.Vendedor.Interfaces;
 using Application.Features.Vendedor.Services;
 using Application.Features.Alertas.Interfaces;
 using Application.Features.Alertas.Services;
+using Application.Features.Verificaciones.Interfaces;
+using Application.Features.Verificaciones.Services;
 using Application.Features.Deseos.Interfaces;
 using Application.Features.Deseos.Services;
 using Application.Features.Dispositivos.Interfaces;
@@ -120,6 +122,13 @@ public static class DependencyInjection
         services.AddScoped<ICambiarEstadoAlerta, CambiarEstadoAlerta>();
         services.AddScoped<IEliminarAlerta, EliminarAlerta>();
         services.AddScoped<IManejadorEvento<PublicacionActivada>, NotificarAlertasBusqueda>();
+
+        // HU-04.2: verificación de artículos.
+        services.AddScoped<ISolicitarVerificacion, SolicitarVerificacion>();
+        services.AddScoped<IListarVerificacionesPendientes, ListarVerificacionesPendientes>();
+        services.AddScoped<IObtenerDetalleVerificacion, ObtenerDetalleVerificacion>();
+        services.AddScoped<IRegistrarReporteVerificacion, RegistrarReporteVerificacion>();
+        services.AddScoped<IManejadorEvento<VerificacionResuelta>, NotificarVerificacionResuelta>();
 
         // HU-14.2: dispositivos (el push es un canal más: EnviadorNotificacionPush en AddInfrastructure()).
         services.AddScoped<IGestionarDispositivos, GestionarDispositivos>();

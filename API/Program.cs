@@ -42,6 +42,8 @@ builder.Services.AddAuthorization(options =>
     });
     options.AddPolicy(PoliticasAutorizacion.Administrador, policy =>
         policy.RequireRole(RolesUsuario.Administrador, RolesUsuario.SuperAdministrador));
+    options.AddPolicy(PoliticasAutorizacion.Verificador, policy =>
+        policy.RequireRole(RolesUsuario.Verificador));
 });
 var app = builder.Build();
 

@@ -75,6 +75,15 @@ public class Publicacion
     }
 
     /// <summary>
+    /// HU-04.2: un verificador confirmó el artículo como auténtico y le asignó su condición.
+    /// </summary>
+    public void AsignarCondicionVerificada(string codigoCondicion, DateTimeOffset ahora)
+    {
+        CondicionVerificada = codigoCondicion;
+        ActualizadoEn = ahora;
+    }
+
+    /// <summary>
     /// Borrado lógico.
     /// </summary>
     public void Eliminar(DateTimeOffset ahora)

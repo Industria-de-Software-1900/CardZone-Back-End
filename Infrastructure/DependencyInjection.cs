@@ -15,6 +15,7 @@ using Infrastructure.Notifications.TiempoReal;
 using Application.Features.Publicaciones.Interfaces;
 using Application.Features.Usuarios.Interfaces;
 using Application.Features.Verificacion.Interfaces;
+using Application.Features.Verificaciones.Interfaces;
 using Application.Features.Vendedor.Interfaces;
 using Application.Features.Resenas.Interfaces;
 using CardZone.Infrastructure.Identity;
@@ -153,6 +154,11 @@ public static class DependencyInjection
         services.AddScoped<IListaDeseosRepository, ListaDeseosRepository>();
         services.AddScoped<IListaDeseosReadRepository, ListaDeseosReadRepository>();
         services.AddScoped<IAlertaBusquedaRepository, AlertaBusquedaRepository>();
+
+        // HU-04.2: verificación de artículos.
+        services.AddScoped<ISolicitudVerificacionRepository, SolicitudVerificacionRepository>();
+        services.AddScoped<IReporteVerificacionRepository, ReporteVerificacionRepository>();
+        services.AddScoped<IVerificacionesReadRepository, VerificacionesReadRepository>();
         services.AddScoped<IAlertasCoincidentesReadRepository, AlertasCoincidentesReadRepository>();
 
         // HU-14.2: dispositivos y canal Push (Firebase Cloud Messaging; Simulador por defecto).
