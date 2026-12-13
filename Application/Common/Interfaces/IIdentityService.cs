@@ -6,7 +6,8 @@ public record UsuarioAutenticadoDto(
     Guid Id,
     string NombreUsuario,
     string Correo,
-    IReadOnlyList<string> Roles
+    IReadOnlyList<string> Roles,
+    string? FotoUrl = null
 );
 
 public interface IIdentityService

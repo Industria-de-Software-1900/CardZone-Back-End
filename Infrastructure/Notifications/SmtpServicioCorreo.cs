@@ -77,10 +77,12 @@ public class SmtpServicioCorreo : IServicioCorreo
     {
         if (string.IsNullOrWhiteSpace(_options.SmtpHost))
         {
+            // Sin SMTP configurado el cuerpo va al log: es la única forma de ver el código de verificación.
             _logger.LogWarning(
-                "[DEV - CORREO SIMULADO] Para: {Correo} | Asunto: {Asunto}",
+                "[DEV - CORREO SIMULADO] Para: {Correo} | Asunto: {Asunto} | Cuerpo: {Cuerpo}",
                 correoDestino,
-                asunto);
+                asunto,
+                cuerpoHtml);
             return;
         }
 

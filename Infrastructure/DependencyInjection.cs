@@ -17,7 +17,6 @@ using Application.Features.Vendedor.Interfaces;
 using Application.Features.Resenas.Interfaces;
 using CardZone.Infrastructure.Identity;
 using CardZone.Infrastructure.Persistence;
-using CardZone.Infrastructure.Services;
 using Infrastructure.Caching;
 using Infrastructure.Identity;
 using Infrastructure.Imagenes;
@@ -97,7 +96,6 @@ public static class DependencyInjection
             .ValidateOnStart();
 
         services.AddScoped<IIdentityService, IdentityService>();
-        services.AddScoped<IVerificationService, EmailVerificationService>();
         services.AddScoped<IJwtGenerator, GeneradorJwt>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<IServicioCorreo, SmtpServicioCorreo>();

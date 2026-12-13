@@ -36,6 +36,7 @@ public class ObtenerMiCuenta : IObtenerMiCuenta
             usuario.Id,
             usuario.NombreUsuario,
             usuario.Correo,
+            usuario.FotoUrl,
             cupo.Plan.ToString(),
             cupo.Activas,
             LimitePublicaciones.Restantes(cupo.Plan, cupo.Activas));

@@ -61,6 +61,7 @@ public static class DependencyInjection
         services.AddSingleton<IHasherCodigoVerificacion, HasherCodigoVerificacion>();
         services.AddScoped<IEstrategiaEnvioVerificacion, EstrategiaEnvioCorreo>();
         services.AddScoped<IEstrategiaEnvioVerificacion, EstrategiaEnvioTelefono>();
+        services.AddScoped<IVerificationService, EnviarCodigoRegistro>();
         services.AddScoped<IVerificarContacto, VerificarContacto>();
         services.AddScoped<IObtenerCatalogosPublicacion, ObtenerCatalogosPublicacion>();
         services.AddScoped<ICrearPublicacion, CrearPublicacion>();
