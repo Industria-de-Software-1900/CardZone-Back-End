@@ -35,12 +35,16 @@ builder.Services.AddCors(options =>
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 builder.Services.AddScoped<IAuthorizationHandler, ContactoVerificadoHandler>();
+// Exigir correo y teléfono verificados (HU-01.3). Apagado temporalmente para pruebas:
+// con Autorizacion:ExigirContactoVerificado=false la política solo pide sesión iniciada.
+var exigirContactoVerificado = builder.Configuration.GetValue("Autorizacion:ExigirContactoVerificado", true);
 builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy("ContactoVerificado", policy =>
     {
         policy.RequireAuthenticatedUser();
-        policy.AddRequirements(new ContactoVerificadoRequirement());
+        if (exigirContactoVerificado)
+            policy.AddRequirements(new ContactoVerificadoRequirement());
     });
     options.AddPolicy(PoliticasAutorizacion.SoloAdmin, policy =>
         policy.RequireRole(RolesUsuario.Administrador, RolesUsuario.SuperAdministrador));
