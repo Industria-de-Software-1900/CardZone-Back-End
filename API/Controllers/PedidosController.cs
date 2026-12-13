@@ -1,3 +1,4 @@
+using Application.Common.DTOs;
 using Application.Features.Pedidos.DTOs;
 using Application.Features.Pedidos.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -15,6 +16,23 @@ namespace CardZone.API.Controllers;
 [Produces("application/json")]
 public class PedidosController : ControllerBase
 {
+    /// <summary>
+    /// HU-05.3: compras (rol=comprador) o ventas (rol=vendedor) del usuario, del más reciente al más antiguo.
+    /// Cada fila trae foto, título, total, estado y la otra parte.
+    /// </summary>
+    [HttpGet]
+    [Authorize]
+    [ProducesResponseType(typeof(PaginadoResponse<PedidoResumenDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<PaginadoResponse<PedidoResumenDto>>> Listar(
+        [FromQuery] ListarPedidosQuery query,
+        [FromServices] IListarPedidos listar,
+        CancellationToken cancellationToken)
+    {
+        return Ok(await listar.EjecutarAsync(query, cancellationToken));
+    }
+
     /// <summary>
     /// Compra al precio publicado. Valida que el vendedor acepte el método de pago y la entrega, reserva la
     /// publicación (EnNegociacion) y calcula el total. Si otra persona la compró antes, responde 409.

@@ -123,6 +123,7 @@ public static class DependencyInjection
 
         // HU-05.1: pedidos.
         services.AddScoped<IPedidoWriteRepository, PedidoWriteRepository>();
+        services.AddScoped<IHistorialPedidosReadRepository, HistorialPedidosReadRepository>();
 
         // HU-15.1: consultas de administración, detalle de auditoría por solicitud y destacados.
         services.AddScoped<IContextoAuditoriaAdmin, ContextoAuditoriaAdmin>();
