@@ -1,20 +1,15 @@
-using API.Authorization;
 using Application.Features.Administracion.DTOs;
 using Application.Features.Administracion.Interfaces;
+using Application.Features.Administracion.Services;
+using CardZone.API.Filters;
 using CardZone.Contracts.Administracion;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace CardZone.API.Controllers;
+namespace CardZone.API.Controllers.Admin;
 
 /// <summary>HU-15.5: precios configurables (destacados, planes). Solo administradores.</summary>
-[ApiController]
 [Route("api/v1/admin/precios")]
-[Produces("application/json")]
-[Authorize(Policy = PoliticasAutorizacion.Administrador)]
-[ProducesResponseType(StatusCodes.Status401Unauthorized)]
-[ProducesResponseType(StatusCodes.Status403Forbidden)]
-public class AdminPreciosController : ControllerBase
+public class AdminPreciosController : ControladorAdminBase
 {
     /// <summary>Precio vigente e historial de cada clave (los programados a futuro se marcan como tales).</summary>
     [HttpGet]
@@ -31,6 +26,7 @@ public class AdminPreciosController : ControllerBase
     /// Sin vigenteDesde aplica al instante; con fecha futura queda programado.
     /// </summary>
     [HttpPut("{clave}")]
+    [Auditar(ActualizarPrecio.EntidadAuditoria, ActualizarPrecio.AccionAuditoria)]
     [ProducesResponseType(typeof(PrecioActualizadoResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]

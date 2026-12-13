@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace Infrastructure.Persistence.Configurations;
 
 /// <summary>
-/// Mapeo parcial de pedido (lo que usan HU-02.4, HU-10.1 y HU-10.2); HU-05.1 lo completa.
+/// Tabla pedido ([DB] HU-05.1, HU-05.2).
 /// </summary>
 public class PedidoConfiguration : IEntityTypeConfiguration<Pedido>
 {
@@ -22,6 +22,14 @@ public class PedidoConfiguration : IEntityTypeConfiguration<Pedido>
         builder.Property(p => p.MetodoPago)
             .HasMaxLength(15)
             .IsRequired();
+
+        builder.Property(p => p.Precio).HasPrecision(12, 2).IsRequired();
+        builder.Property(p => p.CostoEntrega).HasPrecision(12, 2).IsRequired();
+        builder.Property(p => p.TipoEntrega).HasMaxLength(12).IsRequired();
+        builder.Property(p => p.PuntoEncuentro).HasMaxLength(200);
+        builder.Property(p => p.NumeroGuia).HasMaxLength(Pedido.LongitudMaximaNumeroGuia);
+        builder.Property(p => p.GuiaEnvioUrl).HasMaxLength(Pedido.LongitudMaximaGuiaUrl);
+        builder.HasIndex(p => p.OfertaId).IsUnique();
 
         // GENERATED ALWAYS AS (precio + costo_entrega) STORED: nunca se asigna.
         builder.Property(p => p.Total)

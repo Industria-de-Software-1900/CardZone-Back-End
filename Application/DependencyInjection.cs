@@ -39,6 +39,8 @@ using Application.Features.Dispositivos.Services;
 using Application.Features.Notificaciones.Interfaces;
 using Application.Features.Notificaciones.Services;
 using Application.Features.Pagos.Interfaces;
+using Application.Features.Pedidos.Interfaces;
+using Application.Features.Pedidos.Services;
 using Application.Common.Interfaces;
 using Application.Features.Notificaciones.Manejadores;
 using Core.Events;
@@ -91,6 +93,25 @@ public static class DependencyInjection
         services.AddScoped<IProveedorPrecios, ProveedorPrecios>();
         services.AddScoped<IListarPrecios, ListarPrecios>();
         services.AddScoped<IActualizarPrecio, ActualizarPrecio>();
+
+        // HU-05.1: crear pedido (reutilizado por la aceptación de ofertas, HU-07.2).
+        services.AddScoped<ICrearPedido, CrearPedido>();
+
+        // HU-05.2: estados del pedido (enviar, recibir, cancelar y cierre automático a los 7 días).
+        services.AddScoped<IObtenedorPedido, ObtenedorPedido>();
+        services.AddScoped<ICompletadorPedido, CompletadorPedido>();
+        services.AddScoped<IEnviarPedido, EnviarPedido>();
+        services.AddScoped<IConfirmarRecibidoPedido, ConfirmarRecibidoPedido>();
+        services.AddScoped<ICancelarPedido, CancelarPedido>();
+        services.AddScoped<ICompletarPedidosSinConfirmar, CompletarPedidosSinConfirmar>();
+
+        // HU-15.1: consultas de administración y confirmación de destacados.
+        services.AddScoped<IListarUsuariosAdmin, ListarUsuariosAdmin>();
+        services.AddScoped<IListarPublicacionesAdmin, ListarPublicacionesAdmin>();
+        services.AddScoped<IListarPedidosAdmin, ListarPedidosAdmin>();
+        services.AddScoped<IListarTransaccionesAdmin, ListarTransaccionesAdmin>();
+        services.AddScoped<IListarAuditoriaAdmin, ListarAuditoriaAdmin>();
+        services.AddScoped<IConfirmarTransaccionDestacado, ConfirmarTransaccionDestacado>();
         services.AddScoped<IObtenerResumenVendedor, ObtenerResumenVendedor>();
 
         // HU-10.1: pago por comprobante. Cambiar a pasarela = registrar otra implementación de IPagoService.

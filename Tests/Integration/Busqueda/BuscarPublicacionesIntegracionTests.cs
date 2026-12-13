@@ -22,7 +22,7 @@ public class BuscarPublicacionesIntegracionTests : IClassFixture<BuscarPublicaci
     // Visibles (los Id crecen en el mismo orden para que el desempate sea predecible)
     private static readonly Guid Charizard = Id(1);      // Ana, Pokémon NM verificada NM, 3500, Tegucigalpa
     private static readonly Guid Pikachu = Id(2);        // Beto, Pokémon LP, 150, San Pedro Sula
-    private static readonly Guid BlackLotus = Id(3);     // Carla, Magic HP, 90000, Tegucigalpa, EnNegociacion
+    private static readonly Guid BlackLotus = Id(3);     // Carla, Magic HP, 90000, Tegucigalpa
     private static readonly Guid MarioWorld = Id(4);     // Beto, SNES CIB, 800, Tegucigalpa
     private static readonly Guid ZeldaTrade = Id(5);     // Ana, NES CIB verificada SIN_MANUAL, sin precio, Tegucigalpa
     private static readonly Guid LoteCartas = Id(6);     // Carla, Pokémon LP, 500, Comayagua; menciona charizard una vez
@@ -32,6 +32,7 @@ public class BuscarPublicacionesIntegracionTests : IClassFixture<BuscarPublicaci
     private static readonly Guid CharizardVendida = Id(12);
     private static readonly Guid CharizardOculta = Id(13);
     private static readonly Guid CharizardEliminada = Id(14);
+    private static readonly Guid CharizardReservada = Id(15); // HU-05.1: con pedido en curso sale de búsqueda
 
     private static readonly Guid[] Visibles = [Charizard, Pikachu, BlackLotus, MarioWorld, ZeldaTrade, LoteCartas];
 
@@ -240,7 +241,7 @@ public class BuscarPublicacionesIntegracionTests : IClassFixture<BuscarPublicaci
     {
         var ids = await BuscarIdsAsync(new() { Q = "charizard" });
 
-        ids.Should().NotContain([CharizardPausada, CharizardVendida, CharizardOculta, CharizardEliminada]);
+        ids.Should().NotContain([CharizardPausada, CharizardVendida, CharizardOculta, CharizardEliminada, CharizardReservada]);
     }
 
     /// <summary>Contenedor con esquema, catálogos y los anuncios de prueba.</summary>
@@ -262,14 +263,15 @@ public class BuscarPublicacionesIntegracionTests : IClassFixture<BuscarPublicaci
                                      condicion_declarada, condicion_verificada, precio, modalidad, ciudad, estado, creado_en, eliminado_en) VALUES
                 ('00000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 1, 'Carta', 'Charizard Holo Pokémon Base Set', 'Charizard original, el charizard más buscado.', 'NM', 'NM', 3500, 'Venta', 'Tegucigalpa', 'Activa', '2026-11-01T10:00:00Z', NULL),
                 ('00000000-0000-0000-0000-000000000002', '10000000-0000-0000-0000-000000000002', 1, 'Carta', 'Pikachu Pokémon promo', NULL, 'LP', NULL, 150, 'Venta', 'San Pedro Sula', 'Activa', '2026-11-02T10:00:00Z', NULL),
-                ('00000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000003', 1, 'Carta', 'Black Lotus Alpha', 'Magic clásico.', 'HP', NULL, 90000, 'Venta', 'Tegucigalpa', 'EnNegociacion', '2026-11-03T10:00:00Z', NULL),
+                ('00000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000003', 1, 'Carta', 'Black Lotus Alpha', 'Magic clásico.', 'HP', NULL, 90000, 'Venta', 'Tegucigalpa', 'Activa', '2026-11-03T10:00:00Z', NULL),
                 ('00000000-0000-0000-0000-000000000004', '10000000-0000-0000-0000-000000000002', 2, 'Videojuego', 'Super Mario World', NULL, 'CIB', NULL, 800, 'Venta', 'Tegucigalpa', 'Activa', '2026-11-04T10:00:00Z', NULL),
                 ('00000000-0000-0000-0000-000000000005', '10000000-0000-0000-0000-000000000001', 2, 'Videojuego', 'Zelda solo intercambio', NULL, 'CIB', 'SIN_MANUAL', NULL, 'Trade', 'Tegucigalpa', 'Activa', '2026-11-05T10:00:00Z', NULL),
                 ('00000000-0000-0000-0000-000000000006', '10000000-0000-0000-0000-000000000003', 1, 'Carta', 'Lote de cartas variadas', 'Incluye un charizard.', 'LP', NULL, 500, 'Venta', 'Comayagua', 'Activa', '2026-11-06T10:00:00Z', NULL),
                 ('00000000-0000-0000-0000-000000000011', '10000000-0000-0000-0000-000000000001', 1, 'Carta', 'Charizard pausado', NULL, 'NM', 'NM', 1000, 'Venta', 'Tegucigalpa', 'Pausada', '2026-11-07T10:00:00Z', NULL),
                 ('00000000-0000-0000-0000-000000000012', '10000000-0000-0000-0000-000000000001', 1, 'Carta', 'Charizard vendido', NULL, 'NM', 'NM', 1000, 'Venta', 'Tegucigalpa', 'Vendida', '2026-11-08T10:00:00Z', NULL),
                 ('00000000-0000-0000-0000-000000000013', '10000000-0000-0000-0000-000000000001', 1, 'Carta', 'Charizard oculto', NULL, 'NM', 'NM', 1000, 'Venta', 'Tegucigalpa', 'Oculta', '2026-11-09T10:00:00Z', NULL),
-                ('00000000-0000-0000-0000-000000000014', '10000000-0000-0000-0000-000000000001', 1, 'Carta', 'Charizard eliminado', NULL, 'NM', 'NM', 1000, 'Venta', 'Tegucigalpa', 'Activa', '2026-11-10T10:00:00Z', '2026-11-11T10:00:00Z');
+                ('00000000-0000-0000-0000-000000000014', '10000000-0000-0000-0000-000000000001', 1, 'Carta', 'Charizard eliminado', NULL, 'NM', 'NM', 1000, 'Venta', 'Tegucigalpa', 'Activa', '2026-11-10T10:00:00Z', '2026-11-11T10:00:00Z'),
+                ('00000000-0000-0000-0000-000000000015', '10000000-0000-0000-0000-000000000001', 1, 'Carta', 'Charizard reservado', NULL, 'NM', 'NM', 1000, 'Venta', 'Tegucigalpa', 'EnNegociacion', '2026-11-12T10:00:00Z', NULL);
 
             INSERT INTO detalle_tcg (publicacion_id, juego_id, set_edicion, idioma) VALUES
                 ('00000000-0000-0000-0000-000000000001', 1, 'Base Set', 'Inglés'),
@@ -279,7 +281,8 @@ public class BuscarPublicacionesIntegracionTests : IClassFixture<BuscarPublicaci
                 ('00000000-0000-0000-0000-000000000011', 1, 'Base Set', 'Inglés'),
                 ('00000000-0000-0000-0000-000000000012', 1, 'Base Set', 'Inglés'),
                 ('00000000-0000-0000-0000-000000000013', 1, 'Base Set', 'Inglés'),
-                ('00000000-0000-0000-0000-000000000014', 1, 'Base Set', 'Inglés');
+                ('00000000-0000-0000-0000-000000000014', 1, 'Base Set', 'Inglés'),
+                ('00000000-0000-0000-0000-000000000015', 1, 'Base Set', 'Inglés');
 
             INSERT INTO detalle_videojuego (publicacion_id, plataforma_id, region) VALUES
                 ('00000000-0000-0000-0000-000000000004', 2, 'NTSC-U'),

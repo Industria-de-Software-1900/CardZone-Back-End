@@ -1,3 +1,4 @@
+using CardZone.API.Filters;
 using API.Authorization;
 using API.Services;
 using Application.Common.Interfaces;
@@ -17,7 +18,8 @@ builder.Services
     .AddJwtAuthentication(builder.Configuration, builder.Environment)
     .AddSwaggerDocumentation();
 
-builder.Services.AddControllers();
+// HU-15.1: audita las acciones de administrador marcadas con [Auditar].
+builder.Services.AddControllers(options => options.Filters.Add<FiltroAccionesAuditadas>());
 
 builder.Services.AddCors(options =>
 {
@@ -40,7 +42,7 @@ builder.Services.AddAuthorization(options =>
         policy.RequireAuthenticatedUser();
         policy.AddRequirements(new ContactoVerificadoRequirement());
     });
-    options.AddPolicy(PoliticasAutorizacion.Administrador, policy =>
+    options.AddPolicy(PoliticasAutorizacion.SoloAdmin, policy =>
         policy.RequireRole(RolesUsuario.Administrador, RolesUsuario.SuperAdministrador));
     options.AddPolicy(PoliticasAutorizacion.Verificador, policy =>
         policy.RequireRole(RolesUsuario.Verificador));

@@ -19,7 +19,8 @@ public static class EstadosPublicacion
     public static readonly IReadOnlyList<string> CuentanParaLimite = [Activa, EnNegociacion];
 
     /// <summary>
-    /// Estados que aparecen en la búsqueda pública (HU-03.2).
+    /// Estados que aparecen en la búsqueda pública (HU-03.2). Una publicación EnNegociacion ya tiene un
+    /// pedido en curso y sale de la búsqueda (HU-05.1).
     /// </summary>
-    public static readonly IReadOnlyList<string> Visibles = [Activa, EnNegociacion];
+    public static readonly IReadOnlyList<string> Visibles = [Activa];
 }

@@ -9,7 +9,7 @@ using FluentValidation;
 namespace Application.Features.Administracion.Services;
 
 /// <summary>
-/// HU-15.5: crea el nuevo valor de un precio (fila nueva, queda historial), lo audita (HU-15.1) en el mismo guardado
+/// HU-15.5: crea el nuevo valor de un precio (fila nueva, queda historial), detalla su auditoría (HU-15.1, la escribe el filtro de [Auditar] en la misma transacción)
 /// y limpia la caché para que los servicios usen el valor al instante.
 /// </summary>
 public class ActualizarPrecio : IActualizarPrecio
@@ -18,7 +18,7 @@ public class ActualizarPrecio : IActualizarPrecio
     public const string EntidadAuditoria = "configuracion_precio";
 
     private readonly IConfiguracionPrecioRepository _repository;
-    private readonly IRegistroAuditoriaAdmin _auditoria;
+    private readonly IContextoAuditoriaAdmin _auditoria;
     private readonly IInvalidadorCachePrecios _invalidadorCache;
     private readonly IUnitOfWork _unitOfWork;
     private readonly ICurrentUserService _currentUser;
@@ -27,7 +27,7 @@ public class ActualizarPrecio : IActualizarPrecio
 
     public ActualizarPrecio(
         IConfiguracionPrecioRepository repository,
-        IRegistroAuditoriaAdmin auditoria,
+        IContextoAuditoriaAdmin auditoria,
         IInvalidadorCachePrecios invalidadorCache,
         IUnitOfWork unitOfWork,
         ICurrentUserService currentUser,
@@ -63,9 +63,7 @@ public class ActualizarPrecio : IActualizarPrecio
         var nuevo = ConfiguracionPrecio.Crear(clave, request.Monto, vigenteDesde, adminId);
 
         _repository.Agregar(nuevo);
-        _auditoria.Registrar(
-            AccionAuditoria,
-            EntidadAuditoria,
+        _auditoria.Detallar(
             clave,
             anterior is null ? null : new { anterior.Monto, anterior.Moneda, anterior.VigenteDesde },
             new { nuevo.Monto, nuevo.Moneda, nuevo.VigenteDesde });

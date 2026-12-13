@@ -1,4 +1,5 @@
 using Application.Features.Administracion.Interfaces;
+using Application.Features.Pedidos.Interfaces;
 using Infrastructure.Auditoria;
 using Application.Common.Interfaces;
 using Application.Common.Options;
@@ -10,6 +11,7 @@ using Application.Features.Explorar.Interfaces;
 using Application.Features.Notificaciones.Interfaces;
 using Application.Features.Pagos.Interfaces;
 using Infrastructure.Pagos;
+using Infrastructure.Pedidos;
 using Infrastructure.Eventos;
 using Infrastructure.Notifications.TiempoReal;
 using Application.Features.Publicaciones.Interfaces;
@@ -120,6 +122,18 @@ public static class DependencyInjection
         // HU-15.5: precios configurables con caché de 10 min y auditoría HU-15.1.
         services.AddScoped<IConfiguracionPrecioRepository, ConfiguracionPrecioRepository>();
         services.AddScoped<IRegistroAuditoriaAdmin, RegistroAuditoriaAdmin>();
+
+        // HU-05.1: pedidos.
+        services.AddScoped<IPedidoWriteRepository, PedidoWriteRepository>();
+
+        // HU-15.1: consultas de administración, detalle de auditoría por solicitud y destacados.
+        services.AddScoped<IContextoAuditoriaAdmin, ContextoAuditoriaAdmin>();
+        services.AddScoped<IUsuariosAdminReadRepository, UsuariosAdminReadRepository>();
+        services.AddScoped<IPublicacionesAdminReadRepository, PublicacionesAdminReadRepository>();
+        services.AddScoped<IPedidosAdminReadRepository, PedidosAdminReadRepository>();
+        services.AddScoped<ITransaccionesAdminReadRepository, TransaccionesAdminReadRepository>();
+        services.AddScoped<IAuditoriaAdminReadRepository, AuditoriaAdminReadRepository>();
+        services.AddScoped<IDestacadoWriteRepository, DestacadoWriteRepository>();
         services.AddSingleton<IInvalidadorCachePrecios, InvalidadorCachePrecios>();
         // Requiere que AddApplication() haya registrado IProveedorPrecios antes.
         services.Decorar<IProveedorPrecios, ProveedorPreciosCacheado>();
@@ -178,6 +192,12 @@ public static class DependencyInjection
             .Validate(o => o.IntervaloMinutos is > 0 and <= 1440, "AlertasPagos:IntervaloMinutos debe estar entre 1 y 1440.")
             .ValidateOnStart();
         services.AddHostedService<AlertasPagosSinRespuestaWorker>();
+
+        services.AddOptions<CompletarPedidosOptions>()
+            .BindConfiguration(CompletarPedidosOptions.SectionName)
+            .Validate(o => o.IntervaloMinutos is > 0 and <= 1440, "CompletarPedidos:IntervaloMinutos debe estar entre 1 y 1440.")
+            .ValidateOnStart();
+        services.AddHostedService<CompletarPedidosWorker>();
         return services;
     }
 }

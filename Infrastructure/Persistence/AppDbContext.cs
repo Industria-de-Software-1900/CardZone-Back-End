@@ -31,6 +31,8 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
     public DbSet<ReporteVerificacion> ReportesVerificacion => Set<ReporteVerificacion>();
     public DbSet<DispositivoUsuario> Dispositivos => Set<DispositivoUsuario>();
     public DbSet<PreferenciaNotificacion> PreferenciasNotificacion => Set<PreferenciaNotificacion>();
+    public DbSet<Destacado> Destacados => Set<Destacado>();
+    public DbSet<PaqueteDestacado> PaquetesDestacado => Set<PaqueteDestacado>();
     public DbSet<Conversacion> Conversaciones => Set<Conversacion>();
     public DbSet<Mensaje> Mensajes => Set<Mensaje>();
     public DbSet<Oferta> Ofertas => Set<Oferta>();
@@ -39,6 +41,13 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
         Func<CancellationToken, Task> operation,
         CancellationToken cancellationToken = default)
     {
+        // Reentrante: si ya hay una transacción abierta (p. ej. la del filtro de auditoría), se une a ella.
+        if (Database.CurrentTransaction is not null)
+        {
+            await operation(cancellationToken);
+            return;
+        }
+
         var strategy = Database.CreateExecutionStrategy();
         await strategy.ExecuteAsync(async () =>
         {

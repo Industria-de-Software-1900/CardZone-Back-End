@@ -45,11 +45,56 @@ public class Transaccion
         };
     }
 
+    /// <summary>
+    /// Cobro de CARDZONE por destacar una publicación (HU-11.1). Con comprobante queda esperando que un
+    /// administrador lo confirme (HU-15.1); sin él, Pendiente.
+    /// </summary>
+    public static Transaccion CrearCobroDestacado(
+        Guid usuarioId, decimal monto, string metodo, string? comprobanteUrl, DateTimeOffset ahora)
+    {
+        if (monto <= 0)
+            throw new DomainException("El monto del destacado debe ser mayor que cero.");
+
+        return new Transaccion
+        {
+            Id = Guid.NewGuid(),
+            UsuarioId = usuarioId,
+            Concepto = EstadosTransaccion.ConceptoDestacado,
+            Monto = monto,
+            Metodo = metodo,
+            Estado = string.IsNullOrWhiteSpace(comprobanteUrl)
+                ? EstadosTransaccion.Pendiente
+                : EstadosTransaccion.ComprobanteEnviado,
+            ComprobanteUrl = comprobanteUrl,
+            CreadaEn = ahora
+        };
+    }
+
     public bool EstaEsperandoDecision => Estado == EstadosTransaccion.ComprobanteEnviado;
 
     /// <summary>Bloquea un nuevo comprobante mientras haya uno en revisión o el pago ya esté confirmado.</summary>
     public bool ImpideNuevoComprobante =>
         Estado is EstadosTransaccion.ComprobanteEnviado or EstadosTransaccion.Confirmada;
+
+    public bool EsDestacado => Concepto == EstadosTransaccion.ConceptoDestacado;
+
+    /// <summary>
+    /// HU-15.1: un administrador confirma un cobro de CARDZONE (p. ej. un destacado) pagado por transferencia,
+    /// con o sin comprobante subido.
+    /// </summary>
+    public void ConfirmarPorAdministrador(Guid adminId, DateTimeOffset ahora)
+    {
+        if (Estado is not (EstadosTransaccion.Pendiente or EstadosTransaccion.ComprobanteEnviado))
+        {
+            throw new ConflictoEstadoException(
+                ConflictoEstadoException.EstadoInvalido,
+                $"La transacción no se puede confirmar; está en estado {Estado}.");
+        }
+
+        Estado = EstadosTransaccion.Confirmada;
+        ConfirmadaEn = ahora;
+        ConfirmadaPor = adminId;
+    }
 
     public void Confirmar(Guid vendedorId, DateTimeOffset ahora)
     {
