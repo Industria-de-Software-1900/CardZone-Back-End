@@ -1,5 +1,6 @@
 using Application.Common.Interfaces;
 using Application.Common.Validators;
+using Application.Features.Bloqueos.Interfaces;
 using Application.Features.Mensajes.DTOs;
 using Application.Features.Mensajes.Interfaces;
 using Core.Entities;
@@ -20,6 +21,7 @@ public class EnviarMensajeFoto : IEnviarMensajeFoto
     private readonly IProcesadorImagenes _procesador;
     private readonly IAlmacenamientoArchivos _almacenamiento;
     private readonly ICurrentUserService _currentUser;
+    private readonly IVerificadorBloqueo _bloqueos;
     private readonly TimeProvider _timeProvider;
 
     public EnviarMensajeFoto(
@@ -28,8 +30,10 @@ public class EnviarMensajeFoto : IEnviarMensajeFoto
         IProcesadorImagenes procesador,
         IAlmacenamientoArchivos almacenamiento,
         ICurrentUserService currentUser,
+        IVerificadorBloqueo bloqueos,
         TimeProvider timeProvider)
     {
+        _bloqueos = bloqueos;
         _conversaciones = conversaciones;
         _registrador = registrador;
         _procesador = procesador;
@@ -49,6 +53,9 @@ public class EnviarMensajeFoto : IEnviarMensajeFoto
         var autorId = _currentUser.ObtenerUsuarioIdObligatorio();
         var conversacion = await ObtenedorConversacionParticipante.ObtenerAsync(
             _conversaciones, conversacionId, autorId, cancellationToken);
+
+        // HU-07.3: con un bloqueo no se sube nada.
+        await _bloqueos.ValidarSinBloqueoAsync(autorId, conversacion.OtroParticipante(autorId), cancellationToken);
 
         var error = ValidadorArchivoImagen.Validar(contenido, nombreArchivo, contentType, tamanoBytes);
         if (error is not null)

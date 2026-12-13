@@ -295,7 +295,16 @@ Todos usan el prefijo `/api/v1`. El detalle de cada request y response está en 
 | GET | `/conversaciones/{id}/mensajes?limite=100` | Participante | Últimos mensajes, del más antiguo al más nuevo (máx. 200) |
 | POST | `/conversaciones/{id}/leer` | Participante | Marca leídos los mensajes del otro |
 | POST | `/conversaciones/{id}/mensajes/foto` | Participante | Foto (`archivo`, ≤ 5 MB) → 201 `MensajeDto` |
-| HUB | `/hubs/chat` | Autenticado | `EnviarMensaje(conversacionId, texto)` → `MensajeDto` (1–1000 caracteres); evento `MensajeRecibido` a ambos participantes |
+| GET | `/conversaciones/{id}/ofertas` | Participante | Ofertas de la conversación con sus rondas (HU-07.2) |
+| POST | `/ofertas` | Autenticado | `{ publicacionId, monto }` → 201 `OfertaDto`. Monto ≥ 50 % y < precio; una sola oferta abierta por conversación (409 `OfertaActivaExistente`) |
+| GET | `/ofertas/{id}` | Participante | Oferta con `rondas`, `estado`, `venceEn` (48 h) y `pedidoId` |
+| POST | `/ofertas/{id}/aceptar` · `/rechazar` | Participante (en su turno) | → 200 `OfertaDto`; 409 `NoEsSuTurno`, `OfertaResuelta` u `OfertaVencida` |
+| POST | `/ofertas/{id}/contraofertar` | Participante (en su turno) | `{ monto }` estrictamente entre la última oferta del comprador y la del vendedor → 200 |
+| POST | `/ofertas/{id}/pedido` | Comprador | Checkout de una oferta aceptada: `{ metodoPago, tipoEntrega, puntoEncuentro? }` → 201 al monto acordado; 409 `OfertaNoAceptada` o `PedidoExistente` |
+| HUB | `/hubs/chat` | Autenticado | `EnviarMensaje(conversacionId, texto)` → `MensajeDto` (1–1000 caracteres; `marcadoRiesgo` si tiene palabras de `palabra_riesgo`); evento `MensajeRecibido` a ambos participantes |
+| GET | `/bloqueos` | Autenticado | Personas que bloqueé: `usuarioId`, `nombreUsuario`, `bloqueadoEn` |
+| POST | `/bloqueos` | Autenticado | `{ usuarioId }` → 204 (idempotente). Con un bloqueo en cualquier dirección no se envían mensajes ni se abren chats nuevos: 422 `USUARIO_BLOQUEADO` |
+| DELETE | `/bloqueos/{usuarioId}` | Autenticado | Quita el bloqueo → 204 (idempotente) |
 | GET | `/publicaciones/buscar` | Público | Búsqueda con texto, filtros, orden y paginación |
 | GET | `/publicaciones/{id}` | Público | Detalle de un anuncio |
 | GET | `/publicaciones/{id}/similares` | Público | Anuncios similares |

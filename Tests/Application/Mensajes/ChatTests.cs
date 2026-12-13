@@ -1,4 +1,6 @@
 using Application.Common.Interfaces;
+using Application.Features.Bloqueos.Interfaces;
+using Application.Features.Bloqueos.Services;
 using Application.Features.Mensajes.DTOs;
 using Application.Features.Mensajes.Interfaces;
 using Application.Features.Mensajes.Services;
@@ -39,6 +41,8 @@ public class ChatTests
     private readonly Mock<IAlmacenamientoArchivos> _almacenamiento = new();
     private readonly Mock<ICurrentUserService> _currentUser = new();
     private readonly Mock<IUnitOfWork> _unitOfWork = new();
+    private readonly Mock<IBloqueoRepository> _bloqueos = new();
+    private readonly Mock<IPalabrasRiesgoProvider> _palabrasRiesgo = new();
     private readonly FakeTimeProvider _tiempo = new(Ahora);
     private readonly Publicacion _publicacion;
     private readonly Conversacion _conversacion;
@@ -60,6 +64,9 @@ public class ChatTests
 
         _procesador.Setup(p => p.ProcesarAsync(It.IsAny<Stream>(), It.IsAny<UsoImagen>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(() => new ImagenProcesada(new MemoryStream([1, 2, 3]), "image/webp", ".webp"));
+        _palabrasRiesgo.Setup(p => p.ObtenerActivasAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(["whatsapp", "deposito directo"]);
+
         _almacenamiento.Setup(a => a.SubirArchivoAsync(
                 It.IsAny<Stream>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync("https://cdn.cardzone.hn/chat/foto.webp");
@@ -71,20 +78,27 @@ public class ChatTests
     {
         ComoUsuario(usuarioId);
         return new AbrirConversacion(_conversaciones.Object, _publicaciones.Object, new AbrirConversacionRequestValidator(),
-            _currentUser.Object, _unitOfWork.Object, _tiempo);
+            Verificador(), _currentUser.Object, _unitOfWork.Object, _tiempo);
     }
 
     private RegistradorMensajes Registrador() => new(
         _mensajes.Object, _unitOfWork.Object, _difusor.Object, _eventos.Object, NullLogger<RegistradorMensajes>.Instance);
 
+    private VerificadorBloqueo Verificador() => new(_bloqueos.Object);
+
+    private void ConBloqueo() =>
+        _bloqueos.Setup(b => b.ExisteEntreAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+
     private EnviarMensajeTexto EnviarTexto() => new(
-        _conversaciones.Object, Registrador(), new EnviarMensajeTextoRequestValidator(), _tiempo);
+        _conversaciones.Object, Registrador(), new EnviarMensajeTextoRequestValidator(), Verificador(),
+        _palabrasRiesgo.Object, _tiempo);
 
     private EnviarMensajeFoto EnviarFoto(Guid usuarioId)
     {
         ComoUsuario(usuarioId);
         return new EnviarMensajeFoto(_conversaciones.Object, Registrador(), _procesador.Object, _almacenamiento.Object,
-            _currentUser.Object, _tiempo);
+            _currentUser.Object, Verificador(), _tiempo);
     }
 
     // ---- Abrir conversación ----
@@ -155,7 +169,7 @@ public class ChatTests
         _mensajeAgregado!.Texto.Should().Be("¿Sigue disponible?");
         _mensajeAgregado.AutorId.Should().Be(CompradorId);
         _conversacion.UltimoMensajeEn.Should().Be(Ahora);
-        dto.Should().Be(new MensajeDto(_mensajeAgregado.Id, _conversacion.Id, CompradorId, "¿Sigue disponible?", null, null, Ahora));
+        dto.Should().Be(new MensajeDto(_mensajeAgregado.Id, _conversacion.Id, CompradorId, "¿Sigue disponible?", null, null, Ahora, false));
         _unitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
         _difusor.Verify(d => d.DifundirAsync(
             It.Is<IReadOnlyList<Guid>>(u => u.Count == 2 && u.Contains(CompradorId) && u.Contains(VendedorId)),
@@ -255,6 +269,85 @@ public class ChatTests
         await accion.Should().ThrowAsync<NotFoundException>();
     }
 
+    // ---- HU-07.3: bloqueo y riesgo ----
+
+    [Fact]
+    public async Task EnviarTexto_ConPalabraDeRiesgo_SeEntregaMarcado()
+    {
+        var dto = await EnviarTexto().EjecutarAsync(
+            VendedorId, _conversacion.Id, new EnviarMensajeTextoRequest("Escríbeme al WhatsApp y lo vemos"));
+
+        _mensajeAgregado!.MarcadoRiesgo.Should().BeTrue();
+        dto.MarcadoRiesgo.Should().BeTrue();
+        _difusor.Verify(d => d.DifundirAsync(
+            It.IsAny<IReadOnlyList<Guid>>(), It.Is<MensajeDto>(m => m.MarcadoRiesgo), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task EnviarTexto_PalabraConAcentosYMayusculas_SeMarca()
+    {
+        var dto = await EnviarTexto().EjecutarAsync(
+            CompradorId, _conversacion.Id, new EnviarMensajeTextoRequest("Te hago un DEPÓSITO   directo"));
+
+        dto.MarcadoRiesgo.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task EnviarTexto_TextoLimpio_NoSeMarca()
+    {
+        var dto = await EnviarTexto().EjecutarAsync(CompradorId, _conversacion.Id, new EnviarMensajeTextoRequest("¿Aceptas 2000?"));
+
+        dto.MarcadoRiesgo.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task EnviarTexto_ConBloqueo_LanzaUsuarioBloqueadoSinGuardar()
+    {
+        ConBloqueo();
+
+        var accion = () => EnviarTexto().EjecutarAsync(CompradorId, _conversacion.Id, new EnviarMensajeTextoRequest("hola"));
+
+        (await accion.Should().ThrowAsync<ReglaNegocioException>()).Which.Codigo.Should().Be("USUARIO_BLOQUEADO");
+        _mensajes.Verify(r => r.Agregar(It.IsAny<Mensaje>()), Times.Never);
+        _bloqueos.Verify(b => b.ExisteEntreAsync(CompradorId, VendedorId, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task EnviarFoto_ConBloqueo_LanzaUsuarioBloqueadoSinSubir()
+    {
+        ConBloqueo();
+
+        var accion = () => EnviarFoto(VendedorId).EjecutarAsync(
+            _conversacion.Id, new MemoryStream(BytesJpeg), "carta.jpg", "image/jpeg", BytesJpeg.Length);
+
+        await accion.Should().ThrowAsync<ReglaNegocioException>().WithMessage("No puede enviar mensajes a este usuario.");
+        _almacenamiento.Verify(a => a.SubirArchivoAsync(
+            It.IsAny<Stream>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Abrir_ConBloqueoConElVendedor_LanzaUsuarioBloqueado()
+    {
+        ConBloqueo();
+
+        var accion = () => Abrir(CompradorId).EjecutarAsync(new AbrirConversacionRequest(PublicacionId));
+
+        (await accion.Should().ThrowAsync<ReglaNegocioException>()).Which.Codigo.Should().Be("USUARIO_BLOQUEADO");
+        _conversaciones.Verify(r => r.Agregar(It.IsAny<Conversacion>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Abrir_ConBloqueoPeroYaExistia_LaDevuelveParaVerElHistorial()
+    {
+        ConBloqueo();
+        _conversaciones.Setup(r => r.ObtenerPorPublicacionYCompradorAsync(PublicacionId, CompradorId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_conversacion);
+
+        var resultado = await Abrir(CompradorId).EjecutarAsync(new AbrirConversacionRequest(PublicacionId));
+
+        resultado.Id.Should().Be(_conversacion.Id);
+    }
+
     // ---- Historial, encabezado y leído ----
 
     [Fact]
@@ -284,7 +377,7 @@ public class ChatTests
     {
         ComoUsuario(CompradorId);
         _lectura.Setup(r => r.EsParticipanteAsync(_conversacion.Id, CompradorId, It.IsAny<CancellationToken>())).ReturnsAsync(true);
-        IReadOnlyList<MensajeDto> historial = [new MensajeDto(Guid.NewGuid(), _conversacion.Id, VendedorId, "hola", null, null, Ahora)];
+        IReadOnlyList<MensajeDto> historial = [new MensajeDto(Guid.NewGuid(), _conversacion.Id, VendedorId, "hola", null, null, Ahora, false)];
         _lectura.Setup(r => r.ListarMensajesAsync(_conversacion.Id, 100, It.IsAny<CancellationToken>())).ReturnsAsync(historial);
         var caso = new ListarMensajes(_lectura.Object, new ListarMensajesQueryValidator(), _currentUser.Object);
 

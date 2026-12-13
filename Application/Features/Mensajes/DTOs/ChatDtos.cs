@@ -6,15 +6,23 @@ public record InterlocutorDto(Guid Id, string NombreUsuario);
 
 public record UltimoMensajeDto(string? Texto, bool TieneFoto, DateTimeOffset EnviadoEn);
 
-/// <summary>Conversación vista por uno de sus participantes (el interlocutor es el otro).</summary>
+/// <summary>
+/// Conversación vista por uno de sus participantes (el interlocutor es el otro).
+/// HU-07.3: BloqueadoPorMi / BloqueadoPorOtro indican si alguno bloqueó al otro (no se puede escribir).
+/// </summary>
 public record ConversacionDto(
     Guid Id,
     PublicacionConversacionDto Publicacion,
     InterlocutorDto Interlocutor,
     UltimoMensajeDto? UltimoMensaje,
-    int NoLeidos);
+    int NoLeidos,
+    bool BloqueadoPorMi,
+    bool BloqueadoPorOtro);
 
-/// <summary>OfertaId queda para HU-07.2 (mensajes de sistema de ofertas); por ahora siempre null.</summary>
+/// <summary>
+/// OfertaId queda para HU-07.2 (mensajes de sistema de ofertas); por ahora siempre null.
+/// MarcadoRiesgo (HU-07.3): el texto tiene palabras de riesgo; el front muestra un aviso.
+/// </summary>
 public record MensajeDto(
     Guid Id,
     Guid ConversacionId,
@@ -22,7 +30,8 @@ public record MensajeDto(
     string? Texto,
     string? FotoUrl,
     Guid? OfertaId,
-    DateTimeOffset EnviadoEn);
+    DateTimeOffset EnviadoEn,
+    bool MarcadoRiesgo);
 
 public record AbrirConversacionRequest(Guid PublicacionId);
 

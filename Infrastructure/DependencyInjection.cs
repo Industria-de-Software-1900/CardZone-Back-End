@@ -19,6 +19,8 @@ using Application.Features.Usuarios.Interfaces;
 using Application.Features.Verificacion.Interfaces;
 using Application.Features.Verificaciones.Interfaces;
 using Application.Features.Mensajes.Interfaces;
+using Application.Features.Bloqueos.Interfaces;
+using Application.Features.Ofertas.Interfaces;
 using Application.Features.Vendedor.Interfaces;
 using Application.Features.Resenas.Interfaces;
 using CardZone.Infrastructure.Identity;
@@ -180,6 +182,16 @@ public static class DependencyInjection
         services.AddScoped<IMensajeRepository, MensajeRepository>();
         services.AddScoped<IConversacionesReadRepository, ConversacionesReadRepository>();
         services.AddScoped<IDifusorMensajesChat, DifusorMensajesChatSignalR>();
+
+        // HU-07.3: bloqueos y palabras de riesgo (cacheadas 10 min).
+        services.AddScoped<IBloqueoRepository, BloqueoRepository>();
+        services.AddScoped<IBloqueosReadRepository, BloqueosReadRepository>();
+        services.AddScoped<IPalabrasRiesgoProvider, PalabrasRiesgoProvider>();
+        services.Decorar<IPalabrasRiesgoProvider, PalabrasRiesgoProviderCacheado>();
+
+        // HU-07.2: ofertas (rondas encadenadas; la conversación se bloquea con FOR UPDATE).
+        services.AddScoped<IOfertaRepository, OfertaRepository>();
+        services.AddScoped<IOfertasReadRepository, OfertasReadRepository>();
         services.AddScoped<IAlertasCoincidentesReadRepository, AlertasCoincidentesReadRepository>();
 
         // HU-14.2: dispositivos y canal Push (Firebase Cloud Messaging; Simulador por defecto).

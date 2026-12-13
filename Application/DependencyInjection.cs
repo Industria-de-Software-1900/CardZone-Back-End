@@ -31,6 +31,10 @@ using Application.Features.Alertas.Services;
 using Application.Features.Verificaciones.Interfaces;
 using Application.Features.Mensajes.Interfaces;
 using Application.Features.Mensajes.Services;
+using Application.Features.Bloqueos.Interfaces;
+using Application.Features.Bloqueos.Services;
+using Application.Features.Ofertas.Interfaces;
+using Application.Features.Ofertas.Services;
 using Application.Features.Verificaciones.Services;
 using Application.Features.Deseos.Interfaces;
 using Application.Features.Deseos.Services;
@@ -163,6 +167,24 @@ public static class DependencyInjection
         services.AddScoped<IEnviarMensajeTexto, EnviarMensajeTexto>();
         services.AddScoped<IEnviarMensajeFoto, EnviarMensajeFoto>();
         services.AddScoped<IManejadorEvento<MensajeEnviado>, NotificarMensajeNuevo>();
+
+        // HU-07.3: bloqueos (las palabras de riesgo se leen en AddInfrastructure()).
+        services.AddScoped<IVerificadorBloqueo, VerificadorBloqueo>();
+        services.AddScoped<IListarBloqueos, ListarBloqueos>();
+        services.AddScoped<IBloquearUsuario, BloquearUsuario>();
+        services.AddScoped<IDesbloquearUsuario, DesbloquearUsuario>();
+
+        // HU-07.2: ofertas (aceptar, rechazar y contraofertar comparten GestorNegociacion; la acción es un Strategy).
+        services.AddScoped<IMensajesSistemaOferta, MensajesSistemaOferta>();
+        services.AddScoped<IGestorNegociacion, GestorNegociacion>();
+        services.AddScoped<ICrearOferta, CrearOferta>();
+        services.AddScoped<IObtenerOferta, ObtenerOferta>();
+        services.AddScoped<IListarOfertasConversacion, ListarOfertasConversacion>();
+        services.AddScoped<IAceptarOferta, AceptarOferta>();
+        services.AddScoped<IRechazarOferta, RechazarOferta>();
+        services.AddScoped<IContraofertarOferta, ContraofertarOferta>();
+        services.AddScoped<IPagarOferta, PagarOferta>();
+        services.AddScoped<IManejadorEvento<OfertaActualizada>, NotificarOfertaActualizada>();
 
         // HU-14.2: dispositivos (el push es un canal más: EnviadorNotificacionPush en AddInfrastructure()).
         services.AddScoped<IGestionarDispositivos, GestionarDispositivos>();

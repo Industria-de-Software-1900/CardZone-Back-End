@@ -1,4 +1,5 @@
 using Application.Common.Interfaces;
+using Application.Features.Bloqueos.Interfaces;
 using Application.Features.Mensajes.DTOs;
 using Application.Features.Mensajes.Interfaces;
 using Application.Features.Publicaciones.Interfaces;
@@ -17,6 +18,7 @@ public class AbrirConversacion : IAbrirConversacion
     private readonly IConversacionRepository _conversaciones;
     private readonly IPublicacionWriteRepository _publicaciones;
     private readonly IValidator<AbrirConversacionRequest> _validator;
+    private readonly IVerificadorBloqueo _bloqueos;
     private readonly ICurrentUserService _currentUser;
     private readonly IUnitOfWork _unitOfWork;
     private readonly TimeProvider _timeProvider;
@@ -25,6 +27,7 @@ public class AbrirConversacion : IAbrirConversacion
         IConversacionRepository conversaciones,
         IPublicacionWriteRepository publicaciones,
         IValidator<AbrirConversacionRequest> validator,
+        IVerificadorBloqueo bloqueos,
         ICurrentUserService currentUser,
         IUnitOfWork unitOfWork,
         TimeProvider timeProvider)
@@ -32,6 +35,7 @@ public class AbrirConversacion : IAbrirConversacion
         _conversaciones = conversaciones;
         _publicaciones = publicaciones;
         _validator = validator;
+        _bloqueos = bloqueos;
         _currentUser = currentUser;
         _unitOfWork = unitOfWork;
         _timeProvider = timeProvider;
@@ -55,6 +59,10 @@ public class AbrirConversacion : IAbrirConversacion
 
         if (publicacion.Estado != EstadosPublicacion.Activa)
             throw new DomainException("Esta publicación no está disponible para iniciar una conversación.");
+
+        // HU-07.3: no se abren conversaciones nuevas con un bloqueo de por medio (las existentes se siguen viendo).
+        if (publicacion.VendedorId != compradorId)
+            await _bloqueos.ValidarSinBloqueoAsync(compradorId, publicacion.VendedorId, cancellationToken);
 
         var conversacion = Conversacion.Crear(
             publicacion.Id, compradorId, publicacion.VendedorId, _timeProvider.GetUtcNow());

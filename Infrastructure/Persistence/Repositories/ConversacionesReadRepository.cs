@@ -45,7 +45,8 @@ public class ConversacionesReadRepository : IConversacionesReadRepository
             .OrderByDescending(m => m.EnviadoEn)
             .ThenByDescending(m => m.Id)
             .Take(limite)
-            .Select(m => new MensajeDto(m.Id, m.ConversacionId, m.AutorId, m.Texto, m.FotoUrl, null, m.EnviadoEn))
+            .Select(m => new MensajeDto(
+                m.Id, m.ConversacionId, m.AutorId, m.Texto, m.FotoUrl, null, m.EnviadoEn, m.MarcadoRiesgo))
             .ToListAsync(cancellationToken);
 
         recientes.Reverse();
@@ -57,7 +58,10 @@ public class ConversacionesReadRepository : IConversacionesReadRepository
             .AsNoTracking()
             .Where(c => c.CompradorId == usuarioId || c.VendedorId == usuarioId);
 
-    /// <summary>El interlocutor es el otro participante; noLeidos cuenta los mensajes del otro sin leer.</summary>
+    /// <summary>
+    /// El interlocutor es el otro participante; noLeidos cuenta los mensajes del otro sin leer;
+    /// los bloqueos (HU-07.3) se miran en las dos direcciones.
+    /// </summary>
     private IQueryable<ConversacionDto> Proyectar(IQueryable<Conversacion> conversaciones, Guid usuarioId) =>
         from c in conversaciones
         join p in _dbContext.Publicaciones.AsNoTracking() on c.PublicacionId equals p.Id
@@ -79,5 +83,7 @@ public class ConversacionesReadRepository : IConversacionesReadRepository
                 .Select(m => new UltimoMensajeDto(m.Texto, m.FotoUrl != null, m.EnviadoEn))
                 .FirstOrDefault(),
             _dbContext.Mensajes.Count(m =>
-                m.ConversacionId == c.Id && m.AutorId != usuarioId && m.LeidoEn == null));
+                m.ConversacionId == c.Id && m.AutorId != usuarioId && m.LeidoEn == null),
+            _dbContext.Bloqueos.Any(b => b.UsuarioId == usuarioId && b.BloqueadoId == u.Id),
+            _dbContext.Bloqueos.Any(b => b.UsuarioId == u.Id && b.BloqueadoId == usuarioId));
 }

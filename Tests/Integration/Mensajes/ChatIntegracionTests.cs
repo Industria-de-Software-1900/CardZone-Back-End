@@ -1,4 +1,5 @@
 using Application.Common.Interfaces;
+using Application.Features.Bloqueos.Services;
 using Application.Features.Mensajes.DTOs;
 using Application.Features.Mensajes.Interfaces;
 using Application.Features.Mensajes.Services;
@@ -103,7 +104,8 @@ public class ChatIntegracionTests : IClassFixture<ChatIntegracionTests.DatosFixt
             var registrador = new RegistradorMensajes(new MensajeRepository(db), db, Mock.Of<IDifusorMensajesChat>(),
                 Mock.Of<IPublicadorEventos>(), NullLogger<RegistradorMensajes>.Instance);
             var caso = new EnviarMensajeTexto(new ConversacionRepository(db), registrador,
-                new EnviarMensajeTextoRequestValidator(), new FakeTimeProvider(ahora));
+                new EnviarMensajeTextoRequestValidator(), new VerificadorBloqueo(new BloqueoRepository(db)),
+                new PalabrasRiesgoProvider(db), new FakeTimeProvider(ahora));
 
             var dto = await caso.EjecutarAsync(OtroComprador, C(4), new EnviarMensajeTextoRequest("¿Precio final?"));
             dto.EnviadoEn.Should().Be(ahora);

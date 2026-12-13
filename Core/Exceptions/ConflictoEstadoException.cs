@@ -12,4 +12,13 @@ public class ConflictoEstadoException : ReglaNegocioException
     public const string DestacadoActivo = "DESTACADO_ACTIVO";
 
     public ConflictoEstadoException(string codigo, string message) : base(codigo, message) { }
+
+    public ConflictoEstadoException(string codigo, string message, IReadOnlyDictionary<string, object?> datos)
+        : base(codigo, message)
+    {
+        Datos = datos;
+    }
+
+    /// <summary>Datos extra para el cliente (p. ej. conversacionId); salen como extensiones del ProblemDetails.</summary>
+    public IReadOnlyDictionary<string, object?> Datos { get; } = new Dictionary<string, object?>();
 }

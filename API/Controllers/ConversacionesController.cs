@@ -1,5 +1,7 @@
 using Application.Features.Mensajes.DTOs;
 using Application.Features.Mensajes.Interfaces;
+using Application.Features.Ofertas.DTOs;
+using Application.Features.Ofertas.Interfaces;
 using CardZone.API.Filters;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -71,6 +73,19 @@ public class ConversacionesController : ControllerBase
         CancellationToken cancellationToken)
     {
         return Ok(await listarMensajes.EjecutarAsync(id, query, cancellationToken));
+    }
+
+    /// <summary>HU-07.2: ofertas de la conversación con sus rondas, la más antigua primero (403 si no participa).</summary>
+    [HttpGet("{id:guid}/ofertas")]
+    [ProducesResponseType(typeof(IReadOnlyList<OfertaDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<IReadOnlyList<OfertaDto>>> ListarOfertas(
+        [FromRoute] Guid id,
+        [FromServices] IListarOfertasConversacion listarOfertas,
+        CancellationToken cancellationToken)
+    {
+        return Ok(await listarOfertas.EjecutarAsync(id, cancellationToken));
     }
 
     /// <summary>Marca como leídos los mensajes del otro participante.</summary>

@@ -15,7 +15,7 @@ public class Mensaje
     public Guid AutorId { get; private set; }
     public string? Texto { get; private set; }
     public string? FotoUrl { get; private set; }
-    /// <summary>HU-07.3 (palabras de riesgo); por ahora siempre false.</summary>
+    /// <summary>HU-07.3: contiene palabras de riesgo (pago o contacto fuera de la app); se entrega igual, con aviso.</summary>
     public bool MarcadoRiesgo { get; private set; }
     public DateTimeOffset EnviadoEn { get; private set; }
     public DateTimeOffset? LeidoEn { get; private set; }
@@ -38,6 +38,8 @@ public class Mensaje
 
         return Nuevo(conversacionId, autorId, null, fotoUrl, ahora);
     }
+
+    public void MarcarRiesgo() => MarcadoRiesgo = true;
 
     private static Mensaje Nuevo(Guid conversacionId, Guid autorId, string? texto, string? fotoUrl, DateTimeOffset ahora) => new()
     {

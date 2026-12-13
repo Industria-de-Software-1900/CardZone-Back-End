@@ -43,7 +43,8 @@ public class RegistradorMensajes : IRegistradorMensajes
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         var dto = new MensajeDto(
-            mensaje.Id, mensaje.ConversacionId, mensaje.AutorId, mensaje.Texto, mensaje.FotoUrl, null, mensaje.EnviadoEn);
+            mensaje.Id, mensaje.ConversacionId, mensaje.AutorId, mensaje.Texto, mensaje.FotoUrl, null, mensaje.EnviadoEn,
+            mensaje.MarcadoRiesgo);
 
         // Ya guardado: la entrega y el aviso no se cancelan aunque el cliente se desconecte.
         try
