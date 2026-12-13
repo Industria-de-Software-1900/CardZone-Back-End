@@ -19,11 +19,13 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
     public DbSet<Plataforma> Plataformas => Set<Plataforma>();
     public DbSet<GuiaCondicion> GuiaCondiciones => Set<GuiaCondicion>();
     public DbSet<Pedido> Pedidos => Set<Pedido>();
+    public DbSet<Resena> Resenas => Set<Resena>();
     public DbSet<ConfiguracionPrecio> ConfiguracionesPrecio => Set<ConfiguracionPrecio>();
     public DbSet<AccionAdmin> AccionesAdmin => Set<AccionAdmin>();
     public DbSet<Transaccion> Transacciones => Set<Transaccion>();
     public DbSet<HistorialEstadoPedido> HistorialEstadosPedido => Set<HistorialEstadoPedido>();
     public DbSet<Notificacion> Notificaciones => Set<Notificacion>();
+    public DbSet<DispositivoUsuario> Dispositivos => Set<DispositivoUsuario>();
     public DbSet<PreferenciaNotificacion> PreferenciasNotificacion => Set<PreferenciaNotificacion>();
     public DbSet<Conversacion> Conversaciones => Set<Conversacion>();
     public DbSet<Oferta> Ofertas => Set<Oferta>();

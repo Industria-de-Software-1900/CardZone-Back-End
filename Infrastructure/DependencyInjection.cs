@@ -14,6 +14,7 @@ using Application.Features.Publicaciones.Interfaces;
 using Application.Features.Usuarios.Interfaces;
 using Application.Features.Verificacion.Interfaces;
 using Application.Features.Vendedor.Interfaces;
+using Application.Features.Resenas.Interfaces;
 using CardZone.Infrastructure.Identity;
 using CardZone.Infrastructure.Persistence;
 using CardZone.Infrastructure.Services;
@@ -126,6 +127,8 @@ public static class DependencyInjection
         services.AddScoped<IMisPublicacionesReadRepository, MisPublicacionesReadRepository>();
         services.AddScoped<IDetallePublicacionRepository, DetallePublicacionRepository>();
         services.AddScoped<IPedidoReadRepository, PedidoReadRepository>();
+        services.AddScoped<IResenaRepository, ResenaRepository>();
+        services.AddScoped<IResumenCalificacionesService, ResumenCalificacionesService>();
         services.AddScoped<IBusquedaPublicacionesReadRepository, BusquedaPublicacionesReadRepository>();
         services.AddScoped<IExplorarReadRepository, ExplorarReadRepository>();
         services.AddScoped<IAsignadorRolesUsuario, AsignadorRolesUsuario>();
@@ -137,7 +140,7 @@ public static class DependencyInjection
         services.AddScoped<IPagosSinRespuestaReadRepository, PagosSinRespuestaReadRepository>();
         services.AddScoped<INotificacionWriteRepository, NotificacionWriteRepository>();
 
-        // HU-14.1: eventos de dominio y notificaciones por canal (Push lo agrega HU-14.2).
+        // HU-14.1: eventos de dominio y notificaciones por canal.
         services.AddScoped<IPublicadorEventos, PublicadorEventos>();
         services.AddScoped<INotificacionReadRepository, NotificacionReadRepository>();
         services.AddScoped<IPreferenciaNotificacionReadRepository, PreferenciaNotificacionReadRepository>();
@@ -145,6 +148,12 @@ public static class DependencyInjection
         services.AddSignalR();
         services.AddScoped<IEnviadorNotificacion, EnviadorNotificacionTiempoReal>();
         services.AddScoped<IEnviadorNotificacion, EnviadorNotificacionCorreo>();
+
+        // HU-14.2: dispositivos y canal Push (Firebase Cloud Messaging; Simulador por defecto).
+        services.AddScoped<IDispositivoRepository, DispositivoRepository>();
+        services.AddServicioPush(configuration);
+        services.AddScoped<IEnviadorNotificacion, EnviadorNotificacionPush>();
+
         services.AddOptions<AlertasPagosOptions>()
             .BindConfiguration(AlertasPagosOptions.SectionName)
             .Validate(o => o.IntervaloMinutos is > 0 and <= 1440, "AlertasPagos:IntervaloMinutos debe estar entre 1 y 1440.")

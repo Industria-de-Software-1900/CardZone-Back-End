@@ -20,15 +20,19 @@ using Application.Features.Verificacion.Interfaces;
 using Application.Features.Verificacion.Services;
 using Application.Features.Catalogos.Interfaces;
 using Application.Features.Catalogos.Services;
+using Application.Features.Resenas.Interfaces;
+using Application.Features.Resenas.Services;
 using Application.Features.Publicaciones.Interfaces;
 using Application.Features.Publicaciones.Services;
 using Application.Features.Vendedor.Interfaces;
 using Application.Features.Vendedor.Services;
+using Application.Features.Dispositivos.Interfaces;
+using Application.Features.Dispositivos.Services;
+using Application.Features.Notificaciones.Interfaces;
+using Application.Features.Notificaciones.Services;
 using Application.Features.Pagos.Interfaces;
 using Application.Common.Interfaces;
-using Application.Features.Notificaciones.Interfaces;
 using Application.Features.Notificaciones.Manejadores;
-using Application.Features.Notificaciones.Services;
 using Core.Events;
 using Application.Features.Pagos.Services;
 
@@ -71,6 +75,8 @@ public static class DependencyInjection
         services.AddScoped<IObtenerExplorar, ObtenerExplorar>();
         services.AddScoped<IObtenerDetallePublicacion, ObtenerDetallePublicacion>();
         services.AddScoped<IObtenerPublicacionesSimilares, ObtenerPublicacionesSimilares>();
+        services.AddScoped<ICalificarPedido, CalificarPedido>();
+        services.AddScoped<IListarResenasUsuario, ListarResenasUsuario>();
 
         // HU-15.5: la caché de IProveedorPrecios la agrega AddInfrastructure() con un decorator.
         services.AddScoped<IProveedorPrecios, ProveedorPrecios>();
@@ -99,6 +105,9 @@ public static class DependencyInjection
         services.AddScoped<IManejadorEvento<PagoConfirmado>, NotificarPagoConfirmado>();
         services.AddScoped<IManejadorEvento<PagoRechazado>, NotificarPagoRechazado>();
         services.AddScoped<IManejadorEvento<ContrasenaRestablecida>, NotificarContrasenaRestablecida>();
+
+        // HU-14.2: dispositivos (el push es un canal más: EnviadorNotificacionPush en AddInfrastructure()).
+        services.AddScoped<IGestionarDispositivos, GestionarDispositivos>();
         services.AddSingleton(TimeProvider.System);
         return services;
     }
