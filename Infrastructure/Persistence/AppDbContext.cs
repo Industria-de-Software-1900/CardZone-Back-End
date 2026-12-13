@@ -32,6 +32,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
     public DbSet<DispositivoUsuario> Dispositivos => Set<DispositivoUsuario>();
     public DbSet<PreferenciaNotificacion> PreferenciasNotificacion => Set<PreferenciaNotificacion>();
     public DbSet<Conversacion> Conversaciones => Set<Conversacion>();
+    public DbSet<Mensaje> Mensajes => Set<Mensaje>();
     public DbSet<Oferta> Ofertas => Set<Oferta>();
 
     public async Task ExecuteInTransactionAsync(

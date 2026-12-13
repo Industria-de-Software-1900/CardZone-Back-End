@@ -289,6 +289,13 @@ Todos usan el prefijo `/api/v1`. El detalle de cada request y response está en 
 | GET | `/verificaciones/pendientes?pagina=&tamano=` | Verificador | Cola de solicitudes (pendientes y las propias en revisión) |
 | GET | `/verificaciones/{id}` | Verificador | Detalle con fotos; la solicitud queda EnRevision y asignada al verificador |
 | POST | `/verificaciones/{id}/reporte` | Verificador | `{ autentico, condicionVerificada, observaciones }`; rechazo con motivo ≥ 10 caracteres |
+| GET | `/conversaciones` | Autenticado | Mis chats: publicación, interlocutor, último mensaje y `noLeidos`; el más reciente primero |
+| POST | `/conversaciones` | Autenticado | `{ publicacionId }` → `{ id }`; 201 si se crea, 200 si ya existía; publicación activa y ajena |
+| GET | `/conversaciones/{id}` | Participante | Encabezado del chat (404 si no participa) |
+| GET | `/conversaciones/{id}/mensajes?limite=100` | Participante | Últimos mensajes, del más antiguo al más nuevo (máx. 200) |
+| POST | `/conversaciones/{id}/leer` | Participante | Marca leídos los mensajes del otro |
+| POST | `/conversaciones/{id}/mensajes/foto` | Participante | Foto (`archivo`, ≤ 5 MB) → 201 `MensajeDto` |
+| HUB | `/hubs/chat` | Autenticado | `EnviarMensaje(conversacionId, texto)` → `MensajeDto` (1–1000 caracteres); evento `MensajeRecibido` a ambos participantes |
 | GET | `/publicaciones/buscar` | Público | Búsqueda con texto, filtros, orden y paginación |
 | GET | `/publicaciones/{id}` | Público | Detalle de un anuncio |
 | GET | `/publicaciones/{id}/similares` | Público | Anuncios similares |

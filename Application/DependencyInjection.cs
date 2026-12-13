@@ -29,6 +29,8 @@ using Application.Features.Vendedor.Services;
 using Application.Features.Alertas.Interfaces;
 using Application.Features.Alertas.Services;
 using Application.Features.Verificaciones.Interfaces;
+using Application.Features.Mensajes.Interfaces;
+using Application.Features.Mensajes.Services;
 using Application.Features.Verificaciones.Services;
 using Application.Features.Deseos.Interfaces;
 using Application.Features.Deseos.Services;
@@ -129,6 +131,17 @@ public static class DependencyInjection
         services.AddScoped<IObtenerDetalleVerificacion, ObtenerDetalleVerificacion>();
         services.AddScoped<IRegistrarReporteVerificacion, RegistrarReporteVerificacion>();
         services.AddScoped<IManejadorEvento<VerificacionResuelta>, NotificarVerificacionResuelta>();
+
+        // HU-07.1: chat (el hub y la difusión en vivo están en AddInfrastructure()).
+        services.AddScoped<IListarConversaciones, ListarConversaciones>();
+        services.AddScoped<IObtenerConversacion, ObtenerConversacion>();
+        services.AddScoped<IAbrirConversacion, AbrirConversacion>();
+        services.AddScoped<IListarMensajes, ListarMensajes>();
+        services.AddScoped<IMarcarConversacionLeida, MarcarConversacionLeida>();
+        services.AddScoped<IRegistradorMensajes, RegistradorMensajes>();
+        services.AddScoped<IEnviarMensajeTexto, EnviarMensajeTexto>();
+        services.AddScoped<IEnviarMensajeFoto, EnviarMensajeFoto>();
+        services.AddScoped<IManejadorEvento<MensajeEnviado>, NotificarMensajeNuevo>();
 
         // HU-14.2: dispositivos (el push es un canal más: EnviadorNotificacionPush en AddInfrastructure()).
         services.AddScoped<IGestionarDispositivos, GestionarDispositivos>();

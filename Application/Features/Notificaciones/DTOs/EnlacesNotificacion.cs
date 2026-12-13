@@ -10,4 +10,8 @@ public static class EnlacesNotificacion
     public static string Pedido(Guid pedidoId) => PrefijoPedido + pedidoId;
 
     public static string Publicacion(Guid publicacionId) => PrefijoPublicacion + publicacionId;
+
+    public const string PrefijoConversacion = "/conversaciones/";
+
+    public static string Conversacion(Guid conversacionId) => PrefijoConversacion + conversacionId;
 }

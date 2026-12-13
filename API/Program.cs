@@ -69,4 +69,5 @@ if (app.Environment.IsDevelopment())
 
 app.MapControllers();
 app.MapHub<NotificacionesHub>(NotificacionesHub.Ruta);
+app.MapHub<ChatHub>(ChatHub.Ruta);
 app.Run();

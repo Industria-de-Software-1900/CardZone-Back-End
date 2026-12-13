@@ -16,6 +16,7 @@ using Application.Features.Publicaciones.Interfaces;
 using Application.Features.Usuarios.Interfaces;
 using Application.Features.Verificacion.Interfaces;
 using Application.Features.Verificaciones.Interfaces;
+using Application.Features.Mensajes.Interfaces;
 using Application.Features.Vendedor.Interfaces;
 using Application.Features.Resenas.Interfaces;
 using CardZone.Infrastructure.Identity;
@@ -159,6 +160,12 @@ public static class DependencyInjection
         services.AddScoped<ISolicitudVerificacionRepository, SolicitudVerificacionRepository>();
         services.AddScoped<IReporteVerificacionRepository, ReporteVerificacionRepository>();
         services.AddScoped<IVerificacionesReadRepository, VerificacionesReadRepository>();
+
+        // HU-07.1: chat (ChatHub se mapea en Program.cs).
+        services.AddScoped<IConversacionRepository, ConversacionRepository>();
+        services.AddScoped<IMensajeRepository, MensajeRepository>();
+        services.AddScoped<IConversacionesReadRepository, ConversacionesReadRepository>();
+        services.AddScoped<IDifusorMensajesChat, DifusorMensajesChatSignalR>();
         services.AddScoped<IAlertasCoincidentesReadRepository, AlertasCoincidentesReadRepository>();
 
         // HU-14.2: dispositivos y canal Push (Firebase Cloud Messaging; Simulador por defecto).
