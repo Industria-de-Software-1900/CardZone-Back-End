@@ -1,14 +1,13 @@
 using Application.Common.Interfaces;
-using Application.Features.Mensajes.DTOs;
-using Application.Features.Mensajes.Interfaces;
 using Application.Features.Ofertas.DTOs;
+using Application.Features.Ofertas.Interfaces;
 using Application.Features.Ofertas.Services;
 using Application.Features.Ofertas.Validators;
 using Application.Features.Pedidos.Services;
 using Application.Features.Pedidos.Validators;
-using CardZone.Infrastructure.Persistence;
 using Core.Constants;
 using Core.Exceptions;
+using Core.Rules;
 using FluentAssertions;
 using Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
@@ -19,226 +18,162 @@ using Moq;
 namespace CardZone.Tests.Integration.Ofertas;
 
 /// <summary>
-/// HU-07.2 contra Postgres real: rondas encadenadas por oferta_padre_id, mensajes de sistema, vencimiento perezoso,
-/// respuestas simultáneas serializadas por FOR UPDATE, pedido con oferta_id y conteo del panel del vendedor.
-/// Cada prueba usa su propia publicación y conversación (n).
+/// HU-07.2 contra Postgres real: oferta → contraoferta → aceptación crea el pedido al precio acordado (con el
+/// CrearPedido de HU-05.1), de dos ofertas simultáneas del mismo comprador solo una se guarda, y el vencimiento
+/// toma solo las pendientes de hace 48 h o más.
 /// </summary>
-public class OfertasIntegracionTests : IClassFixture<OfertasIntegracionTests.DatosFixture>
+public class OfertasIntegracionTests : IClassFixture<OfertasIntegracionTests.DatosOfertasFixture>
 {
-    private static Guid U(int n) => Guid.Parse($"07200000-0000-0000-0000-{n:D12}");
-    private static Guid P(int n) => Guid.Parse($"07200000-0000-0000-0000-0000000001{n:D2}");
-    private static Guid C(int n) => Guid.Parse($"07200000-0000-0000-0000-0000000002{n:D2}");
-    private static readonly Guid Vendedor = U(1);
+    private static readonly Guid Vendedor = Usuario(1);
+    private static readonly Guid CompradorA = Usuario(2);
+    private static readonly Guid CompradorB = Usuario(3);
+    private static readonly Guid PublicacionFlujo = Publicacion(1);
+    private static readonly Guid PublicacionDoble = Publicacion(2);
+    private static readonly Guid PublicacionVencida = Publicacion(3);
     private static readonly DateTimeOffset Ahora = new(2026, 12, 12, 15, 0, 0, TimeSpan.Zero);
 
-    private readonly DatosFixture _fixture;
+    private readonly DatosOfertasFixture _fixture;
 
-    public OfertasIntegracionTests(DatosFixture fixture)
+    public OfertasIntegracionTests(DatosOfertasFixture fixture)
     {
         _fixture = fixture;
     }
 
-    private static Guid Comprador(int n) => U(n + 1);
+    private static Guid Usuario(int n) => Guid.Parse($"07200000-0000-0000-0000-{n:D12}");
+    private static Guid Publicacion(int n) => Guid.Parse($"07200000-0000-0000-0000-0000000000b{n}");
 
-    private static ICurrentUserService Usuario(Guid id)
+    private static ICurrentUserService Como(Guid usuarioId)
     {
-        var mock = new Mock<ICurrentUserService>();
-        mock.Setup(c => c.ObtenerUsuarioIdObligatorio()).Returns(id);
-        return mock.Object;
+        var currentUser = new Mock<ICurrentUserService>();
+        currentUser.Setup(c => c.ObtenerUsuarioIdObligatorio()).Returns(usuarioId);
+        return currentUser.Object;
     }
 
-    private static MensajesSistemaOferta Mensajes(AppDbContext db) =>
-        new(new MensajeRepository(db), Mock.Of<IDifusorMensajesChat>(), NullLogger<MensajesSistemaOferta>.Instance);
+    private static OperadorNegociacion Operador(OfertaRepository repo, TimeProvider tiempo) =>
+        new(repo, Mock.Of<IPublicadorChatOfertas>(), tiempo, NullLogger<OperadorNegociacion>.Instance);
 
-    private async Task<OfertaDto> OfrecerAsync(int n, decimal monto, DateTimeOffset? ahora = null)
+    private async Task<OfertaDto> OfertarAsync(Guid compradorId, Guid publicacionId, decimal monto)
     {
         await using var db = _fixture.CrearDbContext();
-        var abrir = new Mock<IAbrirConversacion>();
-        abrir.Setup(a => a.EjecutarAsync(It.IsAny<AbrirConversacionRequest>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new AbrirConversacionResultado(C(n), false));
-        return await new CrearOferta(new CrearOfertaRequestValidator(), new PublicacionWriteRepository(db), abrir.Object,
-                new OfertaRepository(db), new OfertasReadRepository(db), Mensajes(db), Mock.Of<IPublicadorEventos>(),
-                Usuario(Comprador(n)), db, new FakeTimeProvider(ahora ?? Ahora))
-            .EjecutarAsync(new CrearOfertaRequest(P(n), monto));
-    }
-
-    private async Task<T> ResponderAsync<T>(Guid usuarioId, DateTimeOffset ahora,
-        Func<GestorNegociacion, Task<T>> accion)
-    {
-        await using var db = _fixture.CrearDbContext();
-        var gestor = new GestorNegociacion(new OfertaRepository(db), new OfertasReadRepository(db),
-            new PublicacionWriteRepository(db), Mensajes(db), Mock.Of<IPublicadorEventos>(), Usuario(usuarioId), db,
-            new FakeTimeProvider(ahora));
-        return await accion(gestor);
-    }
-
-    private Task<OfertaDto> AceptarAsync(Guid usuarioId, Guid ofertaId, DateTimeOffset ahora) =>
-        ResponderAsync(usuarioId, ahora, g => new AceptarOferta(g).EjecutarAsync(ofertaId));
-
-    private Task<OfertaDto> ContraofertarAsync(Guid usuarioId, Guid ofertaId, decimal monto, DateTimeOffset ahora) =>
-        ResponderAsync(usuarioId, ahora, g => new ContraofertarOferta(g, new ContraofertarRequestValidator())
-            .EjecutarAsync(ofertaId, new ContraofertarRequest(monto)));
-
-    private async Task<List<string?>> TextosAsync(int n)
-    {
-        await using var db = _fixture.CrearDbContext();
-        return await db.Mensajes.AsNoTracking().Where(m => m.ConversacionId == C(n))
-            .OrderBy(m => m.EnviadoEn).Select(m => m.Texto).ToListAsync();
+        var repo = new OfertaRepository(db);
+        var tiempo = new FakeTimeProvider(Ahora);
+        var useCase = new CrearOferta(new CrearOfertaRequestValidator(), new MontoOfertaRequestValidator(), repo,
+            Operador(repo, tiempo), Como(compradorId), db, tiempo);
+        return await useCase.EjecutarAsync(new CrearOfertaRequest(publicacionId, monto));
     }
 
     [Fact]
-    public async Task Negociacion_OfertaContraofertaAceptarYPagar_PedidoConOfertaIdYMontoAcordado()
+    public async Task Flujo_OfertaContraofertaYAceptacion_CreaPedidoConPrecioAcordado()
     {
-        const int n = 1;
-        var oferta = await OfrecerAsync(n, 600m);
-        await ContraofertarAsync(Vendedor, oferta.Id, 850m, Ahora.AddHours(1));
-        var contra = await ContraofertarAsync(Comprador(n), oferta.Id, 700m, Ahora.AddHours(2));
-        var aceptada = await AceptarAsync(Vendedor, oferta.Id, Ahora.AddHours(3));
+        // Arrange
+        var tiempo = new FakeTimeProvider(Ahora);
+        var inicial = await OfertarAsync(CompradorA, PublicacionFlujo, 1000m);
 
-        contra.Estado.Should().Be(EstadosOferta.Pendiente);
+        OfertaDto contra;
+        await using (var db = _fixture.CrearDbContext())
+        {
+            var repo = new OfertaRepository(db);
+            contra = await new Contraofertar(new MontoOfertaRequestValidator(), repo, Operador(repo, tiempo), Como(Vendedor), db, tiempo)
+                .EjecutarAsync(inicial.Id, new MontoOfertaRequest(1200m));
+        }
+
+        // Act
+        OfertaDto aceptada;
+        await using (var db = _fixture.CrearDbContext())
+        {
+            var repo = new OfertaRepository(db);
+            var crearPedido = new CrearPedido(new CrearPedidoRequestValidator(), new PedidoWriteRepository(db), Como(CompradorA), db, tiempo);
+            aceptada = await new AceptarOferta(Operador(repo, tiempo), crearPedido, Como(CompradorA), db, tiempo).EjecutarAsync(contra.Id);
+        }
+
+        // Assert
         aceptada.Estado.Should().Be(EstadosOferta.Aceptada);
-        aceptada.Rondas.Select(r => r.Monto).Should().Equal(600m, 850m, 700m);
-        aceptada.PedidoId.Should().BeNull();
-
-        await using (var db = _fixture.CrearDbContext())
-        {
-            var filas = await db.Ofertas.AsNoTracking().Where(o => o.ConversacionId == C(n)).OrderBy(o => o.CreadaEn).ToListAsync();
-            filas.Select(f => f.Estado).Should().Equal(
-                EstadosOferta.Contraofertada, EstadosOferta.Contraofertada, EstadosOferta.Aceptada);
-            filas[1].OfertaPadreId.Should().Be(filas[0].Id);
-            filas[2].OfertaPadreId.Should().Be(filas[1].Id);
-        }
-
-        (await TextosAsync(n)).Should().Equal(
-            "Ofreció L 600.00", "Contraofertó L 850.00", "Contraofertó L 700.00", "Aceptó la oferta de L 700.00");
-
-        await using (var db = _fixture.CrearDbContext())
-        {
-            var pagar = new PagarOferta(new OfertasReadRepository(db),
-                new CrearPedido(new CrearPedidoRequestValidator(), new PedidoWriteRepository(db), Usuario(Comprador(n)), db,
-                    new FakeTimeProvider(Ahora.AddHours(4))),
-                Usuario(Comprador(n)), new FakeTimeProvider(Ahora.AddHours(4)));
-            var pedido = await pagar.EjecutarAsync(oferta.Id,
-                new PagarOfertaRequest(MetodosPagoPublicacion.Transferencia, TiposEntregaPublicacion.EnPersona, "Mall"));
-
-            var guardado = await db.Pedidos.AsNoTracking().SingleAsync(p => p.Id == pedido.Id);
-            var ultimaRonda = await db.Ofertas.AsNoTracking()
-                .SingleAsync(o => o.ConversacionId == C(n) && o.Estado == EstadosOferta.Aceptada);
-            guardado.OfertaId.Should().Be(ultimaRonda.Id);
-            guardado.Precio.Should().Be(700m);
-        }
-
+        aceptada.PedidoId.Should().NotBeNull();
         await using var lectura = _fixture.CrearDbContext();
-        var final = await new ObtenerOferta(new OfertasReadRepository(lectura), Usuario(Vendedor),
-            new FakeTimeProvider(Ahora.AddHours(5))).EjecutarAsync(oferta.Id);
-        final.PedidoId.Should().NotBeNull();
+        var pedido = await lectura.Pedidos.AsNoTracking().SingleAsync(p => p.Id == aceptada.PedidoId);
+        pedido.Precio.Should().Be(1200m);
+        pedido.OfertaId.Should().Be(contra.Id);
+        pedido.CompradorId.Should().Be(CompradorA);
+        (await lectura.Ofertas.AsNoTracking().SingleAsync(o => o.Id == inicial.Id)).Estado.Should().Be(EstadosOferta.Contraofertada);
+        (await lectura.Publicaciones.AsNoTracking().SingleAsync(p => p.Id == PublicacionFlujo)).Estado
+            .Should().Be(EstadosPublicacion.EnNegociacion);
     }
 
     [Fact]
-    public async Task Crear_ConOtraAbierta_ConflictoYSinNuevaFila()
+    public async Task Crear_DosOfertasSimultaneasDelMismoComprador_SoloUnaSeGuarda()
     {
-        const int n = 2;
-        await OfrecerAsync(n, 600m);
-
-        var act = () => OfrecerAsync(n, 650m, Ahora.AddHours(1));
-
-        (await act.Should().ThrowAsync<ConflictoEstadoException>()).Which.Codigo.Should().Be(CodigosOferta.OfertaActivaExistente);
-        await using var db = _fixture.CrearDbContext();
-        (await db.Ofertas.CountAsync(o => o.ConversacionId == C(n))).Should().Be(1);
-    }
-
-    [Fact]
-    public async Task Responder_Pasadas48Horas_QuedaVencidaYSePuedeOfertarDeNuevo()
-    {
-        const int n = 3;
-        var oferta = await OfrecerAsync(n, 600m);
-
-        var act = () => AceptarAsync(Vendedor, oferta.Id, Ahora.AddHours(49));
-
-        (await act.Should().ThrowAsync<ConflictoEstadoException>()).Which.Codigo.Should().Be(CodigosOferta.OfertaVencida);
-        await using (var db = _fixture.CrearDbContext())
-            (await db.Ofertas.AsNoTracking().SingleAsync(o => o.Id == oferta.Id)).Estado.Should().Be(EstadosOferta.Vencida);
-        (await TextosAsync(n)).Should().EndWith(GestorNegociacion.TextoVencida);
-
-        var nueva = await OfrecerAsync(n, 650m, Ahora.AddHours(50));
-        nueva.Id.Should().NotBe(oferta.Id);
-
-        await using var lectura = _fixture.CrearDbContext();
-        var lista = await new ListarOfertasConversacion(new OfertasReadRepository(lectura), Usuario(Comprador(n)),
-            new FakeTimeProvider(Ahora.AddHours(50))).EjecutarAsync(C(n));
-        lista.Select(o => o.Estado).Should().Equal(EstadosOferta.Vencida, EstadosOferta.Pendiente);
-    }
-
-    [Fact]
-    public async Task Responder_AceptarYContraofertarALaVez_SoloUnaGana()
-    {
-        const int n = 4;
-        var oferta = await OfrecerAsync(n, 600m);
-
-        var acciones = new[]
+        // Act
+        var intentos = new[] { OfertarAsync(CompradorB, PublicacionDoble, 900m), OfertarAsync(CompradorB, PublicacionDoble, 950m) };
+        var resultados = await Task.WhenAll(intentos.Select(async intento =>
         {
-            AceptarAsync(Vendedor, oferta.Id, Ahora.AddHours(1)),
-            ContraofertarAsync(Vendedor, oferta.Id, 800m, Ahora.AddHours(1))
-        };
-        var resultados = await Task.WhenAll(acciones.Select(async a =>
-        {
-            try { await a; return (Exception?)null; }
+            try { await intento; return (Exception?)null; }
             catch (Exception ex) { return ex; }
         }));
 
+        // Assert
         resultados.Count(r => r is null).Should().Be(1);
-        resultados.Should().ContainSingle(r => r is ConflictoEstadoException);
+        resultados.Should().ContainSingle(r => r is ConflictoEstadoException
+            && ((ConflictoEstadoException)r!).Codigo == NegociacionOferta.CodigoOfertaActivaExistente);
         await using var db = _fixture.CrearDbContext();
-        var filas = await db.Ofertas.AsNoTracking().Where(o => o.ConversacionId == C(n)).ToListAsync();
-        filas.Count(f => f.Estado == EstadosOferta.Pendiente || f.Estado == EstadosOferta.Aceptada).Should().Be(1);
+        (await db.Conversaciones.CountAsync(c => c.PublicacionId == PublicacionDoble)).Should().Be(1);
+        (await db.Ofertas.CountAsync(o => db.Conversaciones.Any(c => c.Id == o.ConversacionId && c.PublicacionId == PublicacionDoble)))
+            .Should().Be(1);
     }
 
     [Fact]
-    public async Task ResumenVendedor_NoCuentaOfertasVencidas()
+    public async Task Vencer_SoloLasPendientesDeHace48HorasOMas()
     {
-        const int n = 5;
-        await OfrecerAsync(n, 600m);
+        // Arrange
+        var tiempo = new FakeTimeProvider(Ahora);
 
-        async Task<int> ContarAsync(DateTimeOffset ahora)
+        // Act
+        int vencidas;
+        await using (var db = _fixture.CrearDbContext())
         {
-            await using var db = _fixture.CrearDbContext();
-            var totales = await new ResumenVendedorReadRepository(db, new FakeTimeProvider(ahora))
-                .ObtenerTotalesAsync(Vendedor, Ahora.AddDays(-30), Ahora.AddDays(30));
-            return totales.OfertasSinResponder;
+            var repo = new OfertaRepository(db);
+            vencidas = await new VencerOfertas(repo, Operador(repo, tiempo), db, tiempo).EjecutarAsync();
         }
 
-        var antes = await ContarAsync(Ahora.AddHours(47));
-        var despues = await ContarAsync(Ahora.AddHours(49));
-
-        (antes - despues).Should().Be(1);
+        // Assert
+        vencidas.Should().Be(1);
+        await using var lectura = _fixture.CrearDbContext();
+        (await lectura.Ofertas.AsNoTracking().SingleAsync(o => o.Id == DatosOfertasFixture.OfertaVieja)).Estado.Should().Be(EstadosOferta.Vencida);
+        (await lectura.Ofertas.AsNoTracking().SingleAsync(o => o.Id == DatosOfertasFixture.OfertaReciente)).Estado.Should().Be(EstadosOferta.Pendiente);
     }
 
-    public class DatosFixture : PostgresFixture
+    public class DatosOfertasFixture : PostgresFixture
     {
+        public static readonly Guid OfertaVieja = Guid.Parse("07200000-0000-0000-0000-0000000000d1");
+        public static readonly Guid OfertaReciente = Guid.Parse("07200000-0000-0000-0000-0000000000d2");
+
         public override async Task InitializeAsync()
         {
             await base.InitializeAsync();
             await EjecutarSqlAsync("""
-                INSERT INTO usuario (id, nombre_usuario, ciudad, email, normalized_email)
-                SELECT ('07200000-0000-0000-0000-' || lpad(i::text, 12, '0'))::uuid, 'usuario' || i, 'Tegucigalpa',
-                       'u' || i || '@cz.hn', 'U' || i || '@CZ.HN'
-                FROM generate_series(1, 6) AS i;
+                INSERT INTO usuario (id, nombre_usuario, ciudad, email, normalized_email) VALUES
+                    ('07200000-0000-0000-0000-000000000001', 'vendedor072', 'Tegucigalpa', 'v072@cz.hn', 'V072@CZ.HN'),
+                    ('07200000-0000-0000-0000-000000000002', 'compradora072', 'Tegucigalpa', 'a072@cz.hn', 'A072@CZ.HN'),
+                    ('07200000-0000-0000-0000-000000000003', 'compradorb072', 'Tegucigalpa', 'b072@cz.hn', 'B072@CZ.HN');
 
                 INSERT INTO publicacion (id, vendedor_id, categoria_id, tipo_condicion, titulo, condicion_declarada,
-                                         precio, modalidad, metodos_pago, tipo_entrega, costo_envio, ciudad, estado)
-                SELECT ('07200000-0000-0000-0000-0000000001' || lpad(i::text, 2, '0'))::uuid,
-                       '07200000-0000-0000-0000-000000000001', c.id, 'Carta', 'Carta ' || i, 'LP',
-                       1000.00, 'Venta', ARRAY['Transferencia', 'Efectivo'], ARRAY['EnPersona', 'Encomienda'], 0,
-                       'Tegucigalpa', 'Activa'
-                FROM generate_series(1, 5) AS i
-                JOIN categoria c ON c.codigo = 'cartas-tcg';
+                                         precio, modalidad, metodos_pago, tipo_entrega, costo_envio, ciudad)
+                SELECT p.id::uuid, '07200000-0000-0000-0000-000000000001', c.id, g.tipo, p.titulo, g.codigo, 1500,
+                       'Venta', ARRAY['Transferencia', 'Efectivo'], ARRAY['EnPersona', 'Encomienda'], 120, 'Tegucigalpa'
+                FROM (VALUES ('07200000-0000-0000-0000-0000000000b1', 'Charizard'),
+                             ('07200000-0000-0000-0000-0000000000b2', 'Black Lotus'),
+                             ('07200000-0000-0000-0000-0000000000b3', 'Pikachu')) AS p(id, titulo)
+                CROSS JOIN LATERAL (SELECT id FROM categoria LIMIT 1) c
+                CROSS JOIN LATERAL (SELECT tipo, codigo FROM guia_condicion WHERE tipo = 'Carta' LIMIT 1) g;
 
-                INSERT INTO conversacion (id, publicacion_id, comprador_id, vendedor_id)
-                SELECT ('07200000-0000-0000-0000-0000000002' || lpad(i::text, 2, '0'))::uuid,
-                       ('07200000-0000-0000-0000-0000000001' || lpad(i::text, 2, '0'))::uuid,
-                       ('07200000-0000-0000-0000-' || lpad((i + 1)::text, 12, '0'))::uuid,
-                       '07200000-0000-0000-0000-000000000001'
-                FROM generate_series(1, 5) AS i;
+                INSERT INTO conversacion (id, publicacion_id, comprador_id, vendedor_id, creado_en) VALUES
+                    ('07200000-0000-0000-0000-0000000000c3', '07200000-0000-0000-0000-0000000000b3',
+                     '07200000-0000-0000-0000-000000000002', '07200000-0000-0000-0000-000000000001', '2026-12-01T00:00:00Z');
+
+                INSERT INTO oferta (id, conversacion_id, autor_id, monto, estado, creada_en) VALUES
+                    ('07200000-0000-0000-0000-0000000000d1', '07200000-0000-0000-0000-0000000000c3',
+                     '07200000-0000-0000-0000-000000000002', 900, 'Pendiente', '2026-12-10T14:00:00Z'),
+                    ('07200000-0000-0000-0000-0000000000d2', '07200000-0000-0000-0000-0000000000c3',
+                     '07200000-0000-0000-0000-000000000002', 950, 'Pendiente', '2026-12-11T15:00:00Z');
                 """);
         }
     }

@@ -33,9 +33,8 @@ public class ResumenVendedorIntegracionTests : IClassFixture<ResumenVendedorInte
         var currentUser = new Mock<ICurrentUserService>();
         currentUser.Setup(c => c.ObtenerUsuarioIdObligatorio()).Returns(vendedorId);
 
-        // Las ofertas del fixture se insertan con creada_en = now(): el repositorio usa el reloj real para su plazo de 48 h.
         return await new ObtenerResumenVendedor(
-                new ResumenVendedorReadRepository(dbContext, TimeProvider.System), currentUser.Object, new FakeTimeProvider(Ahora))
+                new ResumenVendedorReadRepository(dbContext), currentUser.Object, new FakeTimeProvider(Ahora))
             .EjecutarAsync();
     }
 

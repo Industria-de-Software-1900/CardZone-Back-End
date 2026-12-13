@@ -1,46 +1,63 @@
 using Core.Constants;
+using Core.Exceptions;
 
 namespace Core.Entities;
 
 /// <summary>
-/// Tabla oferta (HU-07.2): cada fila es una ronda de la negociación, encadenada a la anterior con OfertaPadreId.
-/// La ronda vigente está Pendiente; al contraofertar pasa a Contraofertada y nace una fila hija.
+/// Tabla oferta ([DB] HU-07.2). Cada monto es una fila: una contraoferta crea una oferta hija
+/// (oferta_padre_id) y cierra la anterior como Contraofertada. Solo la última fila de la cadena sigue abierta.
 /// </summary>
 public class Oferta
 {
-    private Oferta() { }
+    public const int HorasParaResponder = 48;
 
-    public Guid Id { get; private set; }
-    public Guid ConversacionId { get; private set; }
-    public Guid AutorId { get; private set; }
-    public decimal Monto { get; private set; }
-    public string Estado { get; private set; } = EstadosOferta.Pendiente;
-    public Guid? OfertaPadreId { get; private set; }
-    public DateTimeOffset CreadaEn { get; private set; }
-    public DateTimeOffset? RespondidaEn { get; private set; }
+    public Guid Id { get; set; }
+    public Guid ConversacionId { get; set; }
+    public Guid AutorId { get; set; }
+    public decimal Monto { get; set; }
+    public string Estado { get; set; } = string.Empty;
+    public Guid? OfertaPadreId { get; set; }
+    public DateTimeOffset CreadaEn { get; set; }
+    public DateTimeOffset? RespondidaEn { get; set; }
 
-    public static Oferta Crear(Guid conversacionId, Guid autorId, decimal monto, Guid? ofertaPadreId, DateTimeOffset ahora) => new()
+    public static Oferta Crear(Guid conversacionId, Guid autorId, decimal monto, Guid? ofertaPadreId, DateTimeOffset ahora)
     {
-        Id = Guid.NewGuid(),
-        ConversacionId = conversacionId,
-        AutorId = autorId,
-        Monto = monto,
-        Estado = EstadosOferta.Pendiente,
-        OfertaPadreId = ofertaPadreId,
-        CreadaEn = ahora
-    };
+        if (monto <= 0)
+            throw new DomainException("El monto de la oferta debe ser mayor que cero.");
 
-    public void MarcarContraofertada(DateTimeOffset ahora) => Resolver(EstadosOferta.Contraofertada, ahora);
+        return new Oferta
+        {
+            Id = Guid.NewGuid(),
+            ConversacionId = conversacionId,
+            AutorId = autorId,
+            Monto = monto,
+            Estado = EstadosOferta.Pendiente,
+            OfertaPadreId = ofertaPadreId,
+            CreadaEn = ahora
+        };
+    }
 
-    public void Aceptar(DateTimeOffset ahora) => Resolver(EstadosOferta.Aceptada, ahora);
+    /// <summary>La otra parte tiene 48 h desde que se hizo esta oferta.</summary>
+    public DateTimeOffset VenceEn => CreadaEn.AddHours(HorasParaResponder);
 
-    public void Rechazar(DateTimeOffset ahora) => Resolver(EstadosOferta.Rechazada, ahora);
+    public bool EstaPendiente => Estado == EstadosOferta.Pendiente;
 
-    public void Vencer(DateTimeOffset ahora) => Resolver(EstadosOferta.Vencida, ahora);
+    public bool EstaVencida(DateTimeOffset ahora) => EstaPendiente && ahora >= VenceEn;
 
-    private void Resolver(string estado, DateTimeOffset ahora)
+    public void Aceptar(DateTimeOffset ahora) => Responder(EstadosOferta.Aceptada, ahora);
+
+    public void Rechazar(DateTimeOffset ahora) => Responder(EstadosOferta.Rechazada, ahora);
+
+    public void CerrarPorContraoferta(DateTimeOffset ahora) => Responder(EstadosOferta.Contraofertada, ahora);
+
+    public void Vencer(DateTimeOffset ahora) => Responder(EstadosOferta.Vencida, ahora);
+
+    private void Responder(string nuevoEstado, DateTimeOffset ahora)
     {
-        Estado = estado;
+        if (!EstaPendiente)
+            throw new InvalidOperationException($"La oferta ya está {Estado}; valida con NegociacionOferta antes de responder.");
+
+        Estado = nuevoEstado;
         RespondidaEn = ahora;
     }
 }

@@ -1,4 +1,5 @@
 using Core.Constants;
+using Core.Exceptions;
 
 namespace Core.Rules;
 
@@ -21,4 +22,27 @@ public static class ReglasCheckout
     /// <summary>El envío solo se cobra con encomienda.</summary>
     public static decimal CostoEntrega(string tipoEntrega, decimal costoEnvio) =>
         tipoEntrega == TiposEntregaPublicacion.Encomienda ? costoEnvio : 0m;
+
+    /// <summary>
+    /// HU-07.2: pago y entrega del pedido de una oferta aceptada (el contrato no los pide). Prefiere el orden
+    /// de MetodosPagoPublicacion.Todos y la encomienda, siempre dentro de lo que acepta el vendedor.
+    /// </summary>
+    /// <exception cref="ReglaNegocioException">El anuncio no tiene ninguna combinación válida.</exception>
+    public static (string MetodoPago, string TipoEntrega) OpcionPorDefecto(
+        IReadOnlyCollection<string> metodosPago, IReadOnlyCollection<string> tiposEntrega)
+    {
+        string[] entregasPreferidas = [TiposEntregaPublicacion.Encomienda, TiposEntregaPublicacion.EnPersona];
+
+        foreach (var metodo in MetodosPagoPublicacion.Todos.Where(metodosPago.Contains))
+        foreach (var entrega in entregasPreferidas.Where(tiposEntrega.Contains))
+        {
+            if (EntregaCompatible(metodo, entrega))
+                return (metodo, entrega);
+        }
+
+        throw new ReglaNegocioException(
+            CodigoSinOpcionDeEntrega, "El anuncio no tiene una combinación válida de pago y entrega.");
+    }
+
+    public const string CodigoSinOpcionDeEntrega = "SIN_OPCION_DE_ENTREGA";
 }

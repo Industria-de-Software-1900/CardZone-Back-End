@@ -2,7 +2,6 @@ using Application.Features.Vendedor.DTOs;
 using Application.Features.Vendedor.Interfaces;
 using CardZone.Infrastructure.Persistence;
 using Core.Constants;
-using Core.Rules;
 using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Persistence.Repositories;
@@ -24,12 +23,10 @@ public class ResumenVendedorReadRepository : IResumenVendedorReadRepository
         [EstadosPedido.Enviado, EstadosPedido.EnPuntoEntrega];
 
     private readonly AppDbContext _dbContext;
-    private readonly TimeProvider _timeProvider;
 
-    public ResumenVendedorReadRepository(AppDbContext dbContext, TimeProvider timeProvider)
+    public ResumenVendedorReadRepository(AppDbContext dbContext)
     {
         _dbContext = dbContext;
-        _timeProvider = timeProvider;
     }
 
     public async Task<TotalesVendedor> ObtenerTotalesAsync(
@@ -68,13 +65,10 @@ public class ResumenVendedorReadRepository : IResumenVendedorReadRepository
                         && _dbContext.Pedidos.Any(p => p.Id == t.PedidoId && p.VendedorId == vendedorId))
             .CountAsync(cancellationToken);
 
-        // HU-07.2: una oferta pendiente sin respuesta en 48 h ya está vencida aunque la fila siga en Pendiente.
-        var limiteVigencia = _timeProvider.GetUtcNow().Subtract(NegociacionOferta.PlazoRespuesta).ToUniversalTime();
         var ofertas = await _dbContext.Ofertas
             .AsNoTracking()
             .Where(o => o.Estado == EstadosOferta.Pendiente
                         && o.AutorId != vendedorId
-                        && o.CreadaEn > limiteVigencia
                         && _dbContext.Conversaciones.Any(c => c.Id == o.ConversacionId && c.VendedorId == vendedorId))
             .CountAsync(cancellationToken);
 

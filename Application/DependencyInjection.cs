@@ -109,6 +109,20 @@ public static class DependencyInjection
         services.AddScoped<ICancelarPedido, CancelarPedido>();
         services.AddScoped<ICompletarPedidosSinConfirmar, CompletarPedidosSinConfirmar>();
 
+        // HU-05.3: compras y ventas del usuario.
+        services.AddScoped<IListarPedidos, ListarPedidos>();
+
+        // HU-07.2: ofertas (negociación de precio; aceptar crea el pedido con HU-05.1).
+        services.AddScoped<IOperadorNegociacion, OperadorNegociacion>();
+        services.AddScoped<ICrearOferta, CrearOferta>();
+        services.AddScoped<IObtenerOferta, ObtenerOferta>();
+        services.AddScoped<IListarOfertasConversacion, ListarOfertasConversacion>();
+        services.AddScoped<IAceptarOferta, AceptarOferta>();
+        services.AddScoped<IRechazarOferta, RechazarOferta>();
+        services.AddScoped<IContraofertar, Contraofertar>();
+        services.AddScoped<IVencerOfertas, VencerOfertas>();
+        services.AddScoped<IPublicadorChatOfertas, PublicadorChatOfertas>(); // mensajes de sistema en el chat (HU-07.1)
+
         // HU-15.1: consultas de administración y confirmación de destacados.
         services.AddScoped<IListarUsuariosAdmin, ListarUsuariosAdmin>();
         services.AddScoped<IListarPublicacionesAdmin, ListarPublicacionesAdmin>();
@@ -174,17 +188,6 @@ public static class DependencyInjection
         services.AddScoped<IBloquearUsuario, BloquearUsuario>();
         services.AddScoped<IDesbloquearUsuario, DesbloquearUsuario>();
 
-        // HU-07.2: ofertas (aceptar, rechazar y contraofertar comparten GestorNegociacion; la acción es un Strategy).
-        services.AddScoped<IMensajesSistemaOferta, MensajesSistemaOferta>();
-        services.AddScoped<IGestorNegociacion, GestorNegociacion>();
-        services.AddScoped<ICrearOferta, CrearOferta>();
-        services.AddScoped<IObtenerOferta, ObtenerOferta>();
-        services.AddScoped<IListarOfertasConversacion, ListarOfertasConversacion>();
-        services.AddScoped<IAceptarOferta, AceptarOferta>();
-        services.AddScoped<IRechazarOferta, RechazarOferta>();
-        services.AddScoped<IContraofertarOferta, ContraofertarOferta>();
-        services.AddScoped<IPagarOferta, PagarOferta>();
-        services.AddScoped<IManejadorEvento<OfertaActualizada>, NotificarOfertaActualizada>();
 
         // HU-14.2: dispositivos (el push es un canal más: EnviadorNotificacionPush en AddInfrastructure()).
         services.AddScoped<IGestionarDispositivos, GestionarDispositivos>();

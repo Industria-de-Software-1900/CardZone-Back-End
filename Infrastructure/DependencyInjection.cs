@@ -12,6 +12,8 @@ using Application.Features.Notificaciones.Interfaces;
 using Application.Features.Pagos.Interfaces;
 using Infrastructure.Pagos;
 using Infrastructure.Pedidos;
+using Infrastructure.Ofertas;
+using Application.Features.Ofertas.Interfaces;
 using Infrastructure.Eventos;
 using Infrastructure.Notifications.TiempoReal;
 using Application.Features.Publicaciones.Interfaces;
@@ -20,7 +22,6 @@ using Application.Features.Verificacion.Interfaces;
 using Application.Features.Verificaciones.Interfaces;
 using Application.Features.Mensajes.Interfaces;
 using Application.Features.Bloqueos.Interfaces;
-using Application.Features.Ofertas.Interfaces;
 using Application.Features.Vendedor.Interfaces;
 using Application.Features.Resenas.Interfaces;
 using CardZone.Infrastructure.Identity;
@@ -127,6 +128,9 @@ public static class DependencyInjection
 
         // HU-05.1: pedidos.
         services.AddScoped<IPedidoWriteRepository, PedidoWriteRepository>();
+        services.AddScoped<IHistorialPedidosReadRepository, HistorialPedidosReadRepository>();
+        services.AddScoped<IOfertaRepository, OfertaRepository>();
+        // HU-07.2: provisional hasta que el chat (HU-07.1) esté en main.
 
         // HU-15.1: consultas de administración, detalle de auditoría por solicitud y destacados.
         services.AddScoped<IContextoAuditoriaAdmin, ContextoAuditoriaAdmin>();
@@ -189,9 +193,6 @@ public static class DependencyInjection
         services.AddScoped<IPalabrasRiesgoProvider, PalabrasRiesgoProvider>();
         services.Decorar<IPalabrasRiesgoProvider, PalabrasRiesgoProviderCacheado>();
 
-        // HU-07.2: ofertas (rondas encadenadas; la conversación se bloquea con FOR UPDATE).
-        services.AddScoped<IOfertaRepository, OfertaRepository>();
-        services.AddScoped<IOfertasReadRepository, OfertasReadRepository>();
         services.AddScoped<IAlertasCoincidentesReadRepository, AlertasCoincidentesReadRepository>();
 
         // HU-14.2: dispositivos y canal Push (Firebase Cloud Messaging; Simulador por defecto).
@@ -210,6 +211,12 @@ public static class DependencyInjection
             .Validate(o => o.IntervaloMinutos is > 0 and <= 1440, "CompletarPedidos:IntervaloMinutos debe estar entre 1 y 1440.")
             .ValidateOnStart();
         services.AddHostedService<CompletarPedidosWorker>();
+
+        services.AddOptions<VencerOfertasOptions>()
+            .BindConfiguration(VencerOfertasOptions.SectionName)
+            .Validate(o => o.IntervaloMinutos is > 0 and <= 1440, "VencerOfertas:IntervaloMinutos debe estar entre 1 y 1440.")
+            .ValidateOnStart();
+        services.AddHostedService<VencerOfertasWorker>();
         return services;
     }
 }

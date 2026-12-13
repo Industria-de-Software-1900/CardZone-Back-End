@@ -20,7 +20,7 @@ public record ConversacionDto(
     bool BloqueadoPorOtro);
 
 /// <summary>
-/// OfertaId queda para HU-07.2 (mensajes de sistema de ofertas); por ahora siempre null.
+/// OfertaId: en vivo lo trae el mensaje de sistema de una oferta (HU-07.2); en el historial es null (mensaje no guarda oferta_id).
 /// MarcadoRiesgo (HU-07.3): el texto tiene palabras de riesgo; el front muestra un aviso.
 /// </summary>
 public record MensajeDto(

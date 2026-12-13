@@ -295,12 +295,6 @@ Todos usan el prefijo `/api/v1`. El detalle de cada request y response está en 
 | GET | `/conversaciones/{id}/mensajes?limite=100` | Participante | Últimos mensajes, del más antiguo al más nuevo (máx. 200) |
 | POST | `/conversaciones/{id}/leer` | Participante | Marca leídos los mensajes del otro |
 | POST | `/conversaciones/{id}/mensajes/foto` | Participante | Foto (`archivo`, ≤ 5 MB) → 201 `MensajeDto` |
-| GET | `/conversaciones/{id}/ofertas` | Participante | Ofertas de la conversación con sus rondas (HU-07.2) |
-| POST | `/ofertas` | Autenticado | `{ publicacionId, monto }` → 201 `OfertaDto`. Monto ≥ 50 % y < precio; una sola oferta abierta por conversación (409 `OfertaActivaExistente`) |
-| GET | `/ofertas/{id}` | Participante | Oferta con `rondas`, `estado`, `venceEn` (48 h) y `pedidoId` |
-| POST | `/ofertas/{id}/aceptar` · `/rechazar` | Participante (en su turno) | → 200 `OfertaDto`; 409 `NoEsSuTurno`, `OfertaResuelta` u `OfertaVencida` |
-| POST | `/ofertas/{id}/contraofertar` | Participante (en su turno) | `{ monto }` estrictamente entre la última oferta del comprador y la del vendedor → 200 |
-| POST | `/ofertas/{id}/pedido` | Comprador | Checkout de una oferta aceptada: `{ metodoPago, tipoEntrega, puntoEncuentro? }` → 201 al monto acordado; 409 `OfertaNoAceptada` o `PedidoExistente` |
 | HUB | `/hubs/chat` | Autenticado | `EnviarMensaje(conversacionId, texto)` → `MensajeDto` (1–1000 caracteres; `marcadoRiesgo` si tiene palabras de `palabra_riesgo`); evento `MensajeRecibido` a ambos participantes |
 | GET | `/bloqueos` | Autenticado | Personas que bloqueé: `usuarioId`, `nombreUsuario`, `bloqueadoEn` |
 | POST | `/bloqueos` | Autenticado | `{ usuarioId }` → 204 (idempotente). Con un bloqueo en cualquier dirección no se envían mensajes ni se abren chats nuevos: 422 `USUARIO_BLOQUEADO` |
@@ -324,6 +318,7 @@ Todos usan el prefijo `/api/v1`. El detalle de cada request y response está en 
 | POST | `/admin/transacciones/{id}/confirmar` | Administrador | Confirma el pago de un destacado y lo activa desde ahora por los días del paquete (409 `DESTACADO_ACTIVO` si la publicación ya tiene uno); auditado |
 | GET | `/admin/auditoria` | Administrador | Acciones de administradores (`adminId`, `desde`/`hasta`) |
 | GET | `/vendedor/resumen` | Autenticado | Ventas del mes (hora de Honduras), pedidos por cobrar y acciones pendientes |
+| GET | `/pedidos?rol=comprador\|vendedor&estado=` | Autenticado | Compras o ventas del usuario, del más reciente al más antiguo (`pagina`, `tamanoPagina` de 1 a 50). Cada fila trae foto de portada, título, total, estado, método de pago y la otra parte (`contraparte.nombreUsuario`) |
 | POST | `/pedidos` | Contacto verificado | Compra al precio publicado: `{ publicacionId, metodoPago, tipoEntrega, puntoEncuentro }`. Valida que el vendedor acepte el método y la entrega (422), efectivo solo en persona y contra entrega solo con encomienda (400). Reserva la publicación (`EnNegociacion`, sale de búsqueda) y calcula `total = precio + costoEntrega` (el envío solo con encomienda). Anuncio propio: 400. Ya comprado por otra persona: 409 `PUBLICACION_NO_DISPONIBLE` |
 | POST | `/pedidos/{id}/enviar` | Vendedor | `{ numeroGuia, guiaEnvioUrl }`. Pagado → Enviado (encomienda, `numeroGuia` obligatorio) o EnPuntoEntrega (en persona). Con efectivo o contra entrega también desde Pendiente |
 | POST | `/pedidos/{id}/recibido` | Comprador | Enviado o EnPuntoEntrega → Recibido → Completado; la publicación queda Vendida |
@@ -332,6 +327,13 @@ Todos usan el prefijo `/api/v1`. El detalle de cada request y response está en 
 | POST | `/pedidos/{id}/comprobante` | Comprador | Sube el comprobante (JPG/PNG/WebP o PDF, hasta 5 MB) en el campo `archivo` |
 | POST | `/pedidos/{id}/pago/confirmar` | Vendedor | Confirma el comprobante; el pedido pasa a Pagado |
 | POST | `/pedidos/{id}/pago/rechazar` | Vendedor | Rechaza el comprobante con `motivo` opcional; el pedido no avanza |
+| POST | `/ofertas` | Contacto verificado | `{ publicacionId, monto }`. El comprador ofrece entre el 50 % y menos del precio publicado (400 `errors.monto`); abre o reutiliza la conversación. Anuncio propio: 403. Anuncio que no está Activo o es solo intercambio: 409 `PublicacionNoActiva`. Ya tiene una oferta abierta ahí: 409 `OfertaActivaExistente` con `conversacionId` |
+| POST | `/conversaciones/{id}/ofertas` | Contacto verificado | `{ monto }`. Igual, dentro de una conversación existente |
+| GET | `/conversaciones/{id}/ofertas` | Comprador o vendedor | Negociaciones de la conversación, de la más antigua a la más reciente |
+| GET | `/ofertas/{id}` | Comprador o vendedor | La negociación de la oferta: `montoActual`, `estado`, `rondas`, `venceEn`, `pedidoId` |
+| POST | `/ofertas/{id}/aceptar` | La otra parte | Acepta el último monto y crea el pedido a ese precio (HU-05.1; pago y entrega se eligen entre los que acepta el vendedor, preferente transferencia y encomienda). Repetirlo devuelve el mismo pedido |
+| POST | `/ofertas/{id}/rechazar` | La otra parte | Rechaza la oferta; el comprador puede volver a ofertar |
+| POST | `/ofertas/{id}/contraofertar` | La otra parte | `{ monto }`. Crea una oferta hija y cierra la anterior (Contraofertada). El monto queda entre la última oferta del comprador y la última del vendedor (o el precio) |
 | GET | `/notificaciones` | Autenticado | Notificaciones, más recientes primero (`pagina`, `tamanoPagina`, `soloNoLeidas`) |
 | GET | `/notificaciones/no-leidas` | Autenticado | Contador de no leídas |
 | POST | `/notificaciones/{id}/leida` | Autenticado | Marca una como leída |
@@ -340,6 +342,8 @@ Todos usan el prefijo `/api/v1`. El detalle de cada request y response está en 
 | PUT | `/notificaciones/preferencias` | Autenticado | Cambia canales; los avisos de pagos y seguridad no se pueden desactivar (422 `PREFERENCIA_OBLIGATORIA`) |
 
 **Estados del pedido (HU-05.2):** Pendiente → Pagado → Enviado o EnPuntoEntrega → Recibido → Completado; Cancelado solo desde Pendiente o Pagado. Una transición inválida responde 422 `TRANSICION_INVALIDA` y cada cambio queda en `historial_estado_pedido`. Si el comprador no confirma, el pedido se completa solo a los 7 días del envío: lo revisa una tarea en segundo plano cada `CompletarPedidos:IntervaloMinutos` (60 por defecto; `CompletarPedidos:Habilitado=false` la apaga).
+
+**Ofertas (HU-07.2):** responde solo quien no hizo la última oferta (409 `NoEsSuTurno`; quien no participa, 403). Una oferta ya respondida responde 409 `OfertaResuelta` y una que pasó 48 h sin respuesta, 409 `OfertaVencida` (los 409 traen `code`). Una tarea en segundo plano marca las vencidas cada `VencerOfertas:IntervaloMinutos` (15 por defecto; `VencerOfertas:Habilitado=false` la apaga) y cada operación las detecta por su cuenta entre vueltas. Cada cambio publica un mensaje de sistema en el chat ("Ofreció L 900.00", "Contraofertó L 1,100.00", "Aceptó la oferta de L 1,100.00", "Rechazó la oferta", "La oferta venció sin respuesta"): se guarda en `mensaje` y se emite por `/hubs/chat` con su `ofertaId` (en el historial `ofertaId` sale null, porque `mensaje` no tiene esa columna).
 
 **Administración (HU-15.1):** todo `/admin` exige rol Administrador o Super_Administrador (política `SoloAdmin`; 403 al resto). Las consultas se paginan con `pagina` (desde 1) y `tamanoPagina` (1 a 100, 20 por defecto); `desde` es inclusive y `hasta` exclusive. Cada POST, PUT, PATCH o DELETE de administrador lleva `[Auditar]` y queda en `accion_admin` (admin, IP, antes y después) en la misma transacción que el cambio: si la acción falla, no se audita, y si la auditoría falla, el cambio se revierte.
 

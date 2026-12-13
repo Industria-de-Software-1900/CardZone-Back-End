@@ -1,492 +1,609 @@
 using Application.Common.Interfaces;
-using Application.Features.Mensajes.DTOs;
-using Application.Features.Mensajes.Interfaces;
-using Application.Features.Notificaciones.DTOs;
-using Application.Features.Notificaciones.Interfaces;
-using Application.Features.Notificaciones.Manejadores;
 using Application.Features.Ofertas.DTOs;
 using Application.Features.Ofertas.Interfaces;
 using Application.Features.Ofertas.Services;
 using Application.Features.Ofertas.Validators;
 using Application.Features.Pedidos.DTOs;
 using Application.Features.Pedidos.Interfaces;
-using Application.Features.Publicaciones.Interfaces;
 using Core.Constants;
 using Core.Entities;
-using Core.Events;
 using Core.Exceptions;
 using Core.Rules;
 using FluentAssertions;
 using FluentValidation;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using Moq;
 
 namespace CardZone.Tests.Application.Ofertas;
 
-/// <summary>HU-07.2: reglas de montos (R3, R4, R7), turnos y vencimiento (R6, R8, R9) y casos de uso con mocks.</summary>
+/// <summary>
+/// HU-07.2: flujo oferta → contraoferta → aceptación (crea el pedido al precio acordado), turnos, 409 de
+/// ofertas respondidas o vencidas, idempotencia de aceptar y mensajes al chat. El repositorio guarda en listas.
+/// </summary>
 public class OfertasTests
 {
     private static readonly DateTimeOffset Ahora = new(2026, 12, 12, 15, 0, 0, TimeSpan.Zero);
-    private static readonly Guid Comprador = Guid.NewGuid();
-    private static readonly Guid Vendedor = Guid.NewGuid();
-    private static readonly Guid ConversacionId = Guid.NewGuid();
+    private static readonly Guid CompradorId = Guid.Parse("07200000-0000-0000-0000-000000000001");
+    private static readonly Guid VendedorId = Guid.Parse("07200000-0000-0000-0000-000000000002");
+    private static readonly Guid OtroId = Guid.Parse("07200000-0000-0000-0000-000000000003");
 
-    // ---------- MontosOferta ----------
+    private readonly Mock<IOfertaRepository> _repositoryMock = new();
+    private readonly Mock<IPublicadorChatOfertas> _chatMock = new();
+    private readonly Mock<ICrearPedido> _crearPedidoMock = new();
+    private readonly Mock<ICurrentUserService> _currentUserMock = new();
+    private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
+    private readonly FakeTimeProvider _tiempo = new(Ahora);
+    private readonly List<Oferta> _ofertas = [];
+    private readonly List<Conversacion> _conversaciones = [];
+    private readonly Dictionary<Guid, Guid> _pedidos = [];
+    private readonly List<MensajeOfertaChat> _mensajes = [];
+    private readonly OperadorNegociacion _operador;
+    private PublicacionParaOferta _publicacion;
 
-    [Theory]
-    [InlineData(1000, 500)]
-    [InlineData(999.99, 500)]
-    [InlineData(0.03, 0.02)]
-    public void Minimo_RedondeaHaciaArribaAlCentavo(decimal precio, decimal esperado) =>
-        MontosOferta.Minimo(precio).Should().Be(esperado);
+    public OfertasTests()
+    {
+        _publicacion = Publicacion();
 
-    [Theory]
-    [InlineData(499.99, true)]  // R3: menos del 50 %
-    [InlineData(500, false)]
-    [InlineData(999.99, false)]
-    [InlineData(1000, true)]    // R4: igual al precio
-    [InlineData(1200, true)]
-    public void ValidarOferta_RespetaMinimoYPrecio(decimal monto, bool hayError) =>
-        (MontosOferta.ValidarOferta(monto, 1000m) is not null).Should().Be(hayError);
+        _repositoryMock.Setup(r => r.ObtenerPublicacionAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Guid id, CancellationToken _) => id == _publicacion.Id ? _publicacion : null);
+        _repositoryMock.Setup(r => r.ObtenerConversacionAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Guid id, CancellationToken _) => _conversaciones.FirstOrDefault(c => c.Id == id));
+        _repositoryMock.Setup(r => r.AbrirConversacionAsync(It.IsAny<Conversacion>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Conversacion nueva, CancellationToken _) =>
+            {
+                var existente = _conversaciones.FirstOrDefault(c => c.PublicacionId == nueva.PublicacionId && c.CompradorId == nueva.CompradorId);
+                if (existente is not null)
+                    return existente;
+                _conversaciones.Add(nueva);
+                return nueva;
+            });
+        _repositoryMock.Setup(r => r.ListarDeConversacionAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Guid id, CancellationToken _) => _ofertas.Where(o => o.ConversacionId == id).OrderBy(o => o.CreadaEn).ToList());
+        _repositoryMock.Setup(r => r.ObtenerConversacionIdDeOfertaAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Guid id, CancellationToken _) => _ofertas.FirstOrDefault(o => o.Id == id)?.ConversacionId);
+        _repositoryMock.Setup(r => r.Agregar(It.IsAny<Oferta>())).Callback<Oferta>(_ofertas.Add);
+        _repositoryMock.Setup(r => r.ObtenerPedidosDeOfertasAsync(It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((IReadOnlyCollection<Guid> ids, CancellationToken _) =>
+                _pedidos.Where(p => ids.Contains(p.Key)).ToDictionary(p => p.Key, p => p.Value));
 
-    [Theory]
-    [InlineData(600, true)]   // igual al último del comprador
-    [InlineData(600.01, false)]
-    [InlineData(799.99, false)]
-    [InlineData(800, true)]   // igual al último del vendedor
-    public void ValidarContraoferta_EstrictamenteEntreAmbosMontos(decimal monto, bool hayError) =>
-        (MontosOferta.ValidarContraoferta(monto, 1000m, 600m, 800m) is not null).Should().Be(hayError);
+        _chatMock.Setup(c => c.PublicarAsync(It.IsAny<MensajeOfertaChat>(), It.IsAny<CancellationToken>()))
+            .Callback<MensajeOfertaChat, CancellationToken>((m, _) => _mensajes.Add(m))
+            .Returns(Task.CompletedTask);
+        _crearPedidoMock
+            .Setup(c => c.EjecutarDesdeOfertaAsync(It.IsAny<Guid>(), It.IsAny<CrearPedidoRequest>(), It.IsAny<OfertaAceptada>(), It.IsAny<CancellationToken>()))
+            .Callback<Guid, CrearPedidoRequest, OfertaAceptada, CancellationToken>((_, _, oferta, _) => _pedidos[oferta.OfertaId] = Guid.NewGuid())
+            .ReturnsAsync((PedidoCreadoResponse)null!);
+        _unitOfWorkMock
+            .Setup(u => u.ExecuteInTransactionAsync(It.IsAny<Func<CancellationToken, Task>>(), It.IsAny<CancellationToken>()))
+            .Returns<Func<CancellationToken, Task>, CancellationToken>((operacion, ct) => operacion(ct));
+
+        _operador = new OperadorNegociacion(_repositoryMock.Object, _chatMock.Object, _tiempo, NullLogger<OperadorNegociacion>.Instance);
+        ComoUsuario(CompradorId);
+    }
+
+    private static PublicacionParaOferta Publicacion(
+        string estado = EstadosPublicacion.Activa,
+        string modalidad = ModalidadesPublicacion.Venta,
+        string[]? metodos = null,
+        string[]? entregas = null) =>
+        new(Guid.Parse("07200000-0000-0000-0000-0000000000b1"), VendedorId, "Charizard", "https://img/charizard.jpg", 1000m,
+            estado, modalidad, false,
+            metodos ?? [MetodosPagoPublicacion.Transferencia, MetodosPagoPublicacion.Efectivo],
+            entregas ?? [TiposEntregaPublicacion.EnPersona, TiposEntregaPublicacion.Encomienda]);
+
+    private void ComoUsuario(Guid usuarioId) =>
+        _currentUserMock.Setup(c => c.ObtenerUsuarioIdObligatorio()).Returns(usuarioId);
+
+    private CrearOferta Crear() =>
+        new(new CrearOfertaRequestValidator(), new MontoOfertaRequestValidator(), _repositoryMock.Object, _operador,
+            _currentUserMock.Object, _unitOfWorkMock.Object, _tiempo);
+
+    private Contraofertar Contraofertar() =>
+        new(new MontoOfertaRequestValidator(), _repositoryMock.Object, _operador, _currentUserMock.Object, _unitOfWorkMock.Object, _tiempo);
+
+    private AceptarOferta Aceptar() =>
+        new(_operador, _crearPedidoMock.Object, _currentUserMock.Object, _unitOfWorkMock.Object, _tiempo);
+
+    private RechazarOferta Rechazar() =>
+        new(_operador, _currentUserMock.Object, _unitOfWorkMock.Object, _tiempo);
+
+    private Task<OfertaDto> OfertarComoCompradorAsync(decimal monto = 700m)
+    {
+        ComoUsuario(CompradorId);
+        return Crear().EjecutarAsync(new CrearOfertaRequest(_publicacion.Id, monto));
+    }
+
+    private void VerificarPedidoCreado(Times veces) =>
+        _crearPedidoMock.Verify(c => c.EjecutarDesdeOfertaAsync(
+            It.IsAny<Guid>(), It.IsAny<CrearPedidoRequest>(), It.IsAny<OfertaAceptada>(), It.IsAny<CancellationToken>()), veces);
+
+    // ---------- Crear ----------
 
     [Fact]
-    public void Lempiras_FormateaConSeparadorDeMiles() =>
-        MontosOferta.Lempiras(1234.5m).Should().Be("L 1,234.50");
-
-    // ---------- NegociacionOferta ----------
-
-    private static (Oferta Raiz, Oferta Contra) Cadena()
+    public async Task Crear_MontoValido_AbreConversacionGuardaOfertaYPublicaEnChat()
     {
-        var raiz = Oferta.Crear(ConversacionId, Comprador, 600m, null, Ahora);
-        raiz.MarcarContraofertada(Ahora.AddHours(1));
-        var contra = Oferta.Crear(ConversacionId, Vendedor, 800m, raiz.Id, Ahora.AddHours(1));
-        return (raiz, contra);
-    }
+        // Act
+        var oferta = await OfertarComoCompradorAsync(700m);
 
-    [Fact]
-    public void Armar_EncadenaRondasPorPadre()
-    {
-        var (raiz, contra) = Cadena();
-        var otra = Oferta.Crear(ConversacionId, Comprador, 550m, null, Ahora.AddHours(5));
-
-        var negociaciones = NegociacionOferta.Armar([contra, otra, raiz], Comprador, Vendedor);
-
-        negociaciones.Should().HaveCount(2);
-        negociaciones[0].Rondas.Should().Equal(raiz, contra);
-        negociaciones[1].Rondas.Should().Equal(otra);
-    }
-
-    [Fact]
-    public void EstadoVisible_SegunAutorDeLaUltimaRondaYPlazo()
-    {
-        var raiz = Oferta.Crear(ConversacionId, Comprador, 600m, null, Ahora);
-        NegociacionOferta.Armar([raiz], Comprador, Vendedor)[0].EstadoVisible(Ahora)
-            .Should().Be(EstadosOferta.Pendiente);
-
-        var (r, contra) = Cadena();
-        var negociacion = NegociacionOferta.Armar([r, contra], Comprador, Vendedor)[0];
-        negociacion.EstadoVisible(Ahora.AddHours(2)).Should().Be(EstadosOferta.Contraofertada);
-        negociacion.VenceEn.Should().Be(Ahora.AddHours(49));
-        negociacion.EstadoVisible(Ahora.AddHours(49)).Should().Be(EstadosOferta.Vencida);
-        negociacion.EstaAbierta(Ahora.AddHours(49)).Should().BeFalse();
-    }
-
-    [Fact]
-    public void ValidarTurno_QuienEnvioElUltimoMontoNoResponde()
-    {
-        var (raiz, contra) = Cadena();
-        var negociacion = NegociacionOferta.Armar([raiz, contra], Comprador, Vendedor)[0];
-
-        var act = () => negociacion.ValidarTurno(Vendedor);
-
-        act.Should().Throw<ConflictoEstadoException>().Which.Codigo.Should().Be(CodigosOferta.NoEsSuTurno);
-        negociacion.Invoking(n => n.ValidarTurno(Comprador)).Should().NotThrow();
-    }
-
-    [Theory]
-    [InlineData(EstadosOferta.Aceptada, CodigosOferta.OfertaResuelta)]
-    [InlineData(EstadosOferta.Rechazada, CodigosOferta.OfertaResuelta)]
-    [InlineData(EstadosOferta.Vencida, CodigosOferta.OfertaVencida)]
-    public void ValidarTurno_OfertaCerrada_Conflicto(string estado, string codigo)
-    {
-        var raiz = Oferta.Crear(ConversacionId, Comprador, 600m, null, Ahora);
-        if (estado == EstadosOferta.Aceptada) raiz.Aceptar(Ahora);
-        if (estado == EstadosOferta.Rechazada) raiz.Rechazar(Ahora);
-        if (estado == EstadosOferta.Vencida) raiz.Vencer(Ahora);
-
-        var act = () => NegociacionOferta.Armar([raiz], Comprador, Vendedor)[0].ValidarTurno(Vendedor);
-
-        act.Should().Throw<ConflictoEstadoException>().Which.Codigo.Should().Be(codigo);
-    }
-
-    // ---------- CrearOferta ----------
-
-    private static Publicacion Publicacion(string modalidad = ModalidadesPublicacion.Venta, decimal? precio = 1000m) => new()
-    {
-        Id = Guid.NewGuid(),
-        VendedorId = Vendedor,
-        Titulo = "Charizard",
-        Precio = precio,
-        Modalidad = modalidad,
-        Estado = EstadosPublicacion.Activa
-    };
-
-    private sealed class EscenarioCrear
-    {
-        public Mock<IPublicacionWriteRepository> Publicaciones { get; } = new();
-        public Mock<IAbrirConversacion> Abrir { get; } = new();
-        public Mock<IOfertaRepository> Ofertas { get; } = new();
-        public Mock<IOfertasReadRepository> Lectura { get; } = new();
-        public Mock<IMensajesSistemaOferta> Mensajes { get; } = new();
-        public Mock<IPublicadorEventos> Eventos { get; } = new();
-        public Mock<IUnitOfWork> UnitOfWork { get; } = new();
-        public List<Oferta> Filas { get; } = [];
-        public Conversacion Conversacion { get; }
-
-        public EscenarioCrear(Publicacion publicacion)
-        {
-            Conversacion = Conversacion.Crear(publicacion.Id, Comprador, Vendedor, Ahora);
-            Publicaciones.Setup(p => p.ObtenerConDetalleAsync(publicacion.Id, It.IsAny<CancellationToken>()))
-                .ReturnsAsync(publicacion);
-            Abrir.Setup(a => a.EjecutarAsync(It.IsAny<AbrirConversacionRequest>(), It.IsAny<CancellationToken>()))
-                .ReturnsAsync(new AbrirConversacionResultado(Conversacion.Id, false));
-            Ofertas.Setup(o => o.BloquearConversacionAsync(Conversacion.Id, It.IsAny<CancellationToken>()))
-                .ReturnsAsync(Conversacion);
-            Ofertas.Setup(o => o.ListarPorConversacionAsync(Conversacion.Id, It.IsAny<CancellationToken>()))
-                .ReturnsAsync(() => Filas.ToList());
-            Ofertas.Setup(o => o.Agregar(It.IsAny<Oferta>())).Callback<Oferta>(Filas.Add);
-            Mensajes.Setup(m => m.Agregar(It.IsAny<Conversacion>(), It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<DateTimeOffset>()))
-                .Returns((Conversacion c, Guid a, string t, DateTimeOffset h) => Mensaje.CrearTexto(c.Id, a, t, h));
-            Lectura.Setup(l => l.ObtenerContextoAsync(Conversacion.Id, It.IsAny<CancellationToken>()))
-                .ReturnsAsync(() => new ContextoOfertas(Conversacion.Id, publicacion.Id, Comprador, Vendedor,
-                    publicacion.Titulo, null, publicacion.Precio, Filas.ToList(), new Dictionary<Guid, Guid>()));
-            UnitOfWork.Setup(u => u.ExecuteInTransactionAsync(It.IsAny<Func<CancellationToken, Task>>(), It.IsAny<CancellationToken>()))
-                .Returns((Func<CancellationToken, Task> op, CancellationToken ct) => op(ct));
-        }
-
-        public CrearOferta CasoDeUso(Guid usuarioId, DateTimeOffset? ahora = null)
-        {
-            var currentUser = new Mock<ICurrentUserService>();
-            currentUser.Setup(c => c.ObtenerUsuarioIdObligatorio()).Returns(usuarioId);
-            return new CrearOferta(new CrearOfertaRequestValidator(), Publicaciones.Object, Abrir.Object, Ofertas.Object,
-                Lectura.Object, Mensajes.Object, Eventos.Object, currentUser.Object, UnitOfWork.Object,
-                new FakeTimeProvider(ahora ?? Ahora));
-        }
-    }
-
-    [Fact]
-    public async Task CrearOferta_Valida_GuardaRondaPendienteMensajeYEvento()
-    {
-        var publicacion = Publicacion();
-        var e = new EscenarioCrear(publicacion);
-
-        var dto = await e.CasoDeUso(Comprador).EjecutarAsync(new CrearOfertaRequest(publicacion.Id, 750m));
-
-        dto.Estado.Should().Be(EstadosOferta.Pendiente);
-        dto.MontoActual.Should().Be(750m);
-        dto.PrecioPublicado.Should().Be(1000m);
-        dto.VenceEn.Should().Be(Ahora.AddHours(48));
-        e.Mensajes.Verify(m => m.Agregar(e.Conversacion, Comprador, "Ofreció L 750.00", Ahora), Times.Once);
-        e.Mensajes.Verify(m => m.DifundirAsync(e.Conversacion, It.IsAny<Mensaje>(), dto.Id), Times.Once);
-        e.UnitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
-        e.Eventos.Verify(ev => ev.PublicarAsync(
-            It.Is<OfertaActualizada>(o => o.Accion == OfertaActualizada.Ofrecida && o.DestinatarioId == Vendedor),
-            It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    [Fact]
-    public async Task CrearOferta_EnSuPropioAnuncio_Forbidden()
-    {
-        var publicacion = Publicacion();
-        var e = new EscenarioCrear(publicacion);
-
-        var act = () => e.CasoDeUso(Vendedor).EjecutarAsync(new CrearOfertaRequest(publicacion.Id, 750m));
-
-        await act.Should().ThrowAsync<ForbiddenException>();
-    }
-
-    [Fact]
-    public async Task CrearOferta_PublicacionTrade_ConflictoPublicacionNoActiva()
-    {
-        var publicacion = Publicacion(ModalidadesPublicacion.Trade, null);
-        var e = new EscenarioCrear(publicacion);
-
-        var act = () => e.CasoDeUso(Comprador).EjecutarAsync(new CrearOfertaRequest(publicacion.Id, 750m));
-
-        (await act.Should().ThrowAsync<ConflictoEstadoException>()).Which.Codigo.Should().Be(CodigosOferta.PublicacionNoActiva);
-    }
-
-    [Theory]
-    [InlineData(499.99)]
-    [InlineData(1000)]
-    public async Task CrearOferta_MontoFueraDeRango_ErrorDeValidacionEnMonto(decimal monto)
-    {
-        var publicacion = Publicacion();
-        var e = new EscenarioCrear(publicacion);
-
-        var act = () => e.CasoDeUso(Comprador).EjecutarAsync(new CrearOfertaRequest(publicacion.Id, monto));
-
-        (await act.Should().ThrowAsync<ValidationException>()).Which.Errors.Should().ContainSingle(f => f.PropertyName == "Monto");
-        e.UnitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    [Fact]
-    public async Task CrearOferta_ConOtraAbierta_ConflictoConConversacionId()
-    {
-        var publicacion = Publicacion();
-        var e = new EscenarioCrear(publicacion);
-        e.Filas.Add(Oferta.Crear(e.Conversacion.Id, Comprador, 600m, null, Ahora.AddHours(-1)));
-
-        var act = () => e.CasoDeUso(Comprador).EjecutarAsync(new CrearOfertaRequest(publicacion.Id, 750m));
-
-        var ex = (await act.Should().ThrowAsync<ConflictoEstadoException>()).Which;
-        ex.Codigo.Should().Be(CodigosOferta.OfertaActivaExistente);
-        ex.Datos["conversacionId"].Should().Be(e.Conversacion.Id);
-    }
-
-    [Fact]
-    public async Task CrearOferta_LaAnteriorVencio_LaCierraYCreaOtra()
-    {
-        var publicacion = Publicacion();
-        var e = new EscenarioCrear(publicacion);
-        var vieja = Oferta.Crear(e.Conversacion.Id, Comprador, 600m, null, Ahora.AddHours(-49));
-        e.Filas.Add(vieja);
-
-        var dto = await e.CasoDeUso(Comprador).EjecutarAsync(new CrearOfertaRequest(publicacion.Id, 700m));
-
-        vieja.Estado.Should().Be(EstadosOferta.Vencida);
-        dto.Id.Should().NotBe(vieja.Id);
-        dto.Estado.Should().Be(EstadosOferta.Pendiente);
-        e.Mensajes.Verify(m => m.Agregar(e.Conversacion, Vendedor, GestorNegociacion.TextoVencida, Ahora), Times.Once);
-    }
-
-    // ---------- Responder (GestorNegociacion + acciones) ----------
-
-    private sealed class EscenarioResponder
-    {
-        public EscenarioCrear Base { get; }
-        public Publicacion Publicacion { get; } = Publicacion();
-
-        public EscenarioResponder()
-        {
-            Base = new EscenarioCrear(Publicacion);
-            Base.Lectura.Setup(l => l.ObtenerConversacionDeOfertaAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
-                .ReturnsAsync((Guid id, CancellationToken _) =>
-                    Base.Filas.Any(f => f.Id == id) ? Base.Conversacion.Id : null);
-            Base.Publicaciones.Setup(p => p.ObtenerConDetalleAsync(Base.Conversacion.PublicacionId, It.IsAny<CancellationToken>()))
-                .ReturnsAsync(Publicacion);
-        }
-
-        public Oferta Ofrecer(decimal monto, DateTimeOffset? cuando = null)
-        {
-            var oferta = Oferta.Crear(Base.Conversacion.Id, Comprador, monto, null, cuando ?? Ahora);
-            Base.Filas.Add(oferta);
-            return oferta;
-        }
-
-        public GestorNegociacion Gestor(Guid usuarioId, DateTimeOffset? ahora = null)
-        {
-            var currentUser = new Mock<ICurrentUserService>();
-            currentUser.Setup(c => c.ObtenerUsuarioIdObligatorio()).Returns(usuarioId);
-            return new GestorNegociacion(Base.Ofertas.Object, Base.Lectura.Object, Base.Publicaciones.Object,
-                Base.Mensajes.Object, Base.Eventos.Object, currentUser.Object, Base.UnitOfWork.Object,
-                new FakeTimeProvider(ahora ?? Ahora.AddHours(1)));
-        }
-    }
-
-    [Fact]
-    public async Task Aceptar_VendedorEnSuTurno_QuedaAceptadaYEsIdempotente()
-    {
-        var e = new EscenarioResponder();
-        var oferta = e.Ofrecer(750m);
-        var aceptar = new AceptarOferta(e.Gestor(Vendedor));
-
-        var dto = await aceptar.EjecutarAsync(oferta.Id);
-        var otraVez = await aceptar.EjecutarAsync(oferta.Id);
-
-        dto.Estado.Should().Be(EstadosOferta.Aceptada);
-        otraVez.Estado.Should().Be(EstadosOferta.Aceptada);
-        oferta.RespondidaEn.Should().Be(Ahora.AddHours(1));
-        e.Base.Mensajes.Verify(m => m.Agregar(It.IsAny<Conversacion>(), Vendedor, "Aceptó la oferta de L 750.00",
-            It.IsAny<DateTimeOffset>()), Times.Once);
-        e.Base.Eventos.Verify(ev => ev.PublicarAsync(It.IsAny<OfertaActualizada>(), It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    [Fact]
-    public async Task Aceptar_ElMismoAutor_NoEsSuTurno()
-    {
-        var e = new EscenarioResponder();
-        var oferta = e.Ofrecer(750m);
-
-        var act = () => new AceptarOferta(e.Gestor(Comprador)).EjecutarAsync(oferta.Id);
-
-        (await act.Should().ThrowAsync<ConflictoEstadoException>()).Which.Codigo.Should().Be(CodigosOferta.NoEsSuTurno);
-    }
-
-    [Fact]
-    public async Task Responder_UnTercero_Forbidden()
-    {
-        var e = new EscenarioResponder();
-        var oferta = e.Ofrecer(750m);
-
-        var act = () => new RechazarOferta(e.Gestor(Guid.NewGuid())).EjecutarAsync(oferta.Id);
-
-        await act.Should().ThrowAsync<ForbiddenException>();
-    }
-
-    [Fact]
-    public async Task Responder_PasadasLas48Horas_GuardaVencidaYDevuelveConflicto()
-    {
-        var e = new EscenarioResponder();
-        var oferta = e.Ofrecer(750m);
-
-        var act = () => new AceptarOferta(e.Gestor(Vendedor, Ahora.AddHours(48))).EjecutarAsync(oferta.Id);
-
-        (await act.Should().ThrowAsync<ConflictoEstadoException>()).Which.Codigo.Should().Be(CodigosOferta.OfertaVencida);
-        oferta.Estado.Should().Be(EstadosOferta.Vencida);
-        e.Base.UnitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
-        e.Base.Mensajes.Verify(m => m.Agregar(It.IsAny<Conversacion>(), Vendedor, GestorNegociacion.TextoVencida,
-            It.IsAny<DateTimeOffset>()), Times.Once);
-    }
-
-    [Fact]
-    public async Task Contraofertar_EntreMontos_EncadenaNuevaRondaYCambiaElTurno()
-    {
-        var e = new EscenarioResponder();
-        var oferta = e.Ofrecer(600m);
-
-        var dto = await new ContraofertarOferta(e.Gestor(Vendedor), new ContraofertarRequestValidator())
-            .EjecutarAsync(oferta.Id, new ContraofertarRequest(800m));
-
-        oferta.Estado.Should().Be(EstadosOferta.Contraofertada);
-        dto.Estado.Should().Be(EstadosOferta.Contraofertada);
-        dto.Rondas.Select(r => (r.AutorId, r.Monto)).Should().Equal((Comprador, 600m), (Vendedor, 800m));
-        e.Base.Filas[^1].OfertaPadreId.Should().Be(oferta.Id);
-
-        var act = () => new AceptarOferta(e.Gestor(Vendedor)).EjecutarAsync(oferta.Id);
-        (await act.Should().ThrowAsync<ConflictoEstadoException>()).Which.Codigo.Should().Be(CodigosOferta.NoEsSuTurno);
-    }
-
-    [Theory]
-    [InlineData(600)]   // igual a la del comprador
-    [InlineData(1000)]  // igual al precio (el vendedor aún no contraofertó)
-    public async Task Contraofertar_FueraDelRango_ErrorEnMonto(decimal monto)
-    {
-        var e = new EscenarioResponder();
-        var oferta = e.Ofrecer(600m);
-
-        var act = () => new ContraofertarOferta(e.Gestor(Vendedor), new ContraofertarRequestValidator())
-            .EjecutarAsync(oferta.Id, new ContraofertarRequest(monto));
-
-        (await act.Should().ThrowAsync<ValidationException>()).Which.Errors.Should().ContainSingle(f => f.PropertyName == "Monto");
+        // Assert
+        _conversaciones.Should().ContainSingle(c => c.CompradorId == CompradorId && c.VendedorId == VendedorId);
+        _ofertas.Should().ContainSingle(o => o.Monto == 700m && o.Estado == EstadosOferta.Pendiente);
         oferta.Estado.Should().Be(EstadosOferta.Pendiente);
+        oferta.MontoActual.Should().Be(700m);
+        oferta.PrecioPublicado.Should().Be(1000m);
+        oferta.VenceEn.Should().Be(Ahora.AddHours(48));
+        oferta.ConversacionId.Should().Be(_conversaciones[0].Id);
+        oferta.Rondas.Should().ContainSingle(r => r.AutorId == CompradorId && r.Monto == 700m);
+        oferta.Publicacion.Titulo.Should().Be("Charizard");
+        oferta.PedidoId.Should().BeNull();
+        _mensajes.Should().ContainSingle(m => m.Texto == "Ofreció L 700.00" && m.OfertaId == oferta.Id && m.AutorId == CompradorId);
+        _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
-    public async Task Rechazar_EnSuTurno_QuedaRechazada()
+    public async Task Crear_MontoCero_LanzaValidationExceptionSinGuardar()
     {
-        var e = new EscenarioResponder();
-        var oferta = e.Ofrecer(600m);
+        // Act
+        var accion = () => OfertarComoCompradorAsync(0m);
 
-        var dto = await new RechazarOferta(e.Gestor(Vendedor)).EjecutarAsync(oferta.Id);
-
-        dto.Estado.Should().Be(EstadosOferta.Rechazada);
-        dto.VenceEn.Should().BeNull();
+        // Assert
+        await accion.Should().ThrowAsync<ValidationException>();
+        _ofertas.Should().BeEmpty();
     }
-
-    // ---------- PagarOferta ----------
-
-    private static (PagarOferta CasoDeUso, Mock<ICrearPedido> CrearPedido) Pagar(
-        Guid usuarioId, Oferta oferta, Dictionary<Guid, Guid>? pedidos = null)
-    {
-        var lectura = new Mock<IOfertasReadRepository>();
-        lectura.Setup(l => l.ObtenerConversacionDeOfertaAsync(oferta.Id, It.IsAny<CancellationToken>())).ReturnsAsync(ConversacionId);
-        lectura.Setup(l => l.ObtenerContextoAsync(ConversacionId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ContextoOfertas(ConversacionId, Guid.NewGuid(), Comprador, Vendedor, "Charizard", null, 1000m,
-                [oferta], pedidos ?? []));
-        var crearPedido = new Mock<ICrearPedido>();
-        var currentUser = new Mock<ICurrentUserService>();
-        currentUser.Setup(c => c.ObtenerUsuarioIdObligatorio()).Returns(usuarioId);
-        return (new PagarOferta(lectura.Object, crearPedido.Object, currentUser.Object, new FakeTimeProvider(Ahora)), crearPedido);
-    }
-
-    private static readonly PagarOfertaRequest SolicitudPago =
-        new(MetodosPagoPublicacion.Transferencia, TiposEntregaPublicacion.Encomienda, null);
-
-    [Fact]
-    public async Task Pagar_OfertaAceptada_CreaPedidoAlMontoAcordado()
-    {
-        var oferta = Oferta.Crear(ConversacionId, Comprador, 750m, null, Ahora);
-        oferta.Aceptar(Ahora);
-        var (pagar, crearPedido) = Pagar(Comprador, oferta);
-
-        await pagar.EjecutarAsync(oferta.Id, SolicitudPago);
-
-        crearPedido.Verify(c => c.EjecutarDesdeOfertaAsync(Comprador,
-            It.Is<CrearPedidoRequest>(r => r.MetodoPago == MetodosPagoPublicacion.Transferencia),
-            new OfertaAceptada(oferta.Id, 750m), It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    [Fact]
-    public async Task Pagar_OfertaPendiente_ConflictoNoAceptada()
-    {
-        var oferta = Oferta.Crear(ConversacionId, Comprador, 750m, null, Ahora);
-
-        var act = () => Pagar(Comprador, oferta).CasoDeUso.EjecutarAsync(oferta.Id, SolicitudPago);
-
-        (await act.Should().ThrowAsync<ConflictoEstadoException>()).Which.Codigo.Should().Be(CodigosOferta.OfertaNoAceptada);
-    }
-
-    [Fact]
-    public async Task Pagar_ConPedidoExistente_ConflictoConPedidoId()
-    {
-        var oferta = Oferta.Crear(ConversacionId, Comprador, 750m, null, Ahora);
-        oferta.Aceptar(Ahora);
-        var pedidoId = Guid.NewGuid();
-
-        var act = () => Pagar(Comprador, oferta, new() { [oferta.Id] = pedidoId }).CasoDeUso.EjecutarAsync(oferta.Id, SolicitudPago);
-
-        var ex = (await act.Should().ThrowAsync<ConflictoEstadoException>()).Which;
-        ex.Codigo.Should().Be(CodigosOferta.PedidoExistente);
-        ex.Datos["pedidoId"].Should().Be(pedidoId);
-    }
-
-    [Fact]
-    public async Task Pagar_ElVendedor_Forbidden()
-    {
-        var oferta = Oferta.Crear(ConversacionId, Comprador, 750m, null, Ahora);
-        oferta.Aceptar(Ahora);
-
-        var act = () => Pagar(Vendedor, oferta).CasoDeUso.EjecutarAsync(oferta.Id, SolicitudPago);
-
-        await act.Should().ThrowAsync<ForbiddenException>();
-    }
-
-    // ---------- Notificación ----------
 
     [Theory]
-    [InlineData(OfertaActualizada.Ofrecida, TiposNotificacion.OfertaRecibida)]
-    [InlineData(OfertaActualizada.Contraofertada, TiposNotificacion.OfertaRecibida)]
-    [InlineData(OfertaActualizada.Aceptada, TiposNotificacion.OfertaAceptada)]
-    [InlineData(OfertaActualizada.Rechazada, TiposNotificacion.OfertaAceptada)]
-    public async Task Notificar_UsaElTipoYEnlazaAlChat(string accion, string tipo)
+    [InlineData(499.99, "La oferta mínima es L 500.00.")]
+    [InlineData(1000, "La oferta debe ser menor que el precio publicado (L 1,000.00).")]
+    public async Task Crear_MontoFueraDeRango_LanzaValidationExceptionEnMonto(decimal monto, string mensaje)
     {
-        var notificaciones = new Mock<INotificacionService>();
-        var evento = new OfertaActualizada(Guid.NewGuid(), ConversacionId, Comprador, Vendedor, accion, 750m, Ahora);
+        // Act
+        var accion = () => OfertarComoCompradorAsync(monto);
 
-        await new NotificarOfertaActualizada(notificaciones.Object).ManejarAsync(evento);
+        // Assert
+        (await accion.Should().ThrowAsync<ValidationException>())
+            .Which.Errors.Should().ContainSingle(e => e.PropertyName == "Monto" && e.ErrorMessage == mensaje);
+    }
 
-        notificaciones.Verify(n => n.NotificarAsync(
-            It.Is<SolicitudNotificacion>(s => s.UsuarioId == Vendedor && s.Tipo == tipo
-                && s.Enlace == EnlacesNotificacion.Conversacion(ConversacionId)),
+    [Fact]
+    public async Task Crear_VendedorEnSuAnuncio_LanzaForbidden()
+    {
+        // Arrange
+        ComoUsuario(VendedorId);
+
+        // Act
+        var accion = () => Crear().EjecutarAsync(new CrearOfertaRequest(_publicacion.Id, 700m));
+
+        // Assert
+        await accion.Should().ThrowAsync<ForbiddenException>();
+    }
+
+    [Theory]
+    [InlineData(EstadosPublicacion.EnNegociacion, ModalidadesPublicacion.Venta)]
+    [InlineData(EstadosPublicacion.Activa, ModalidadesPublicacion.Trade)]
+    public async Task Crear_PublicacionQueNoAceptaOfertas_LanzaPublicacionNoActiva(string estado, string modalidad)
+    {
+        // Arrange
+        _publicacion = Publicacion(estado, modalidad);
+
+        // Act
+        var accion = () => OfertarComoCompradorAsync();
+
+        // Assert
+        (await accion.Should().ThrowAsync<ConflictoEstadoException>())
+            .Which.Codigo.Should().Be(NegociacionOferta.CodigoPublicacionNoActiva);
+    }
+
+    [Fact]
+    public async Task Crear_PublicacionInexistente_LanzaNotFound()
+    {
+        // Act
+        var accion = () => Crear().EjecutarAsync(new CrearOfertaRequest(Guid.NewGuid(), 700m));
+
+        // Assert
+        await accion.Should().ThrowAsync<NotFoundException>();
+    }
+
+    [Fact]
+    public async Task Crear_ConOfertaAbierta_LanzaOfertaActivaExistenteConConversacionId()
+    {
+        // Arrange
+        var primera = await OfertarComoCompradorAsync(700m);
+
+        // Act
+        var accion = () => OfertarComoCompradorAsync(750m);
+
+        // Assert
+        var error = (await accion.Should().ThrowAsync<ConflictoEstadoException>()).Which;
+        error.Codigo.Should().Be(NegociacionOferta.CodigoOfertaActivaExistente);
+        error.Datos["conversacionId"].Should().Be(primera.ConversacionId);
+        _ofertas.Should().HaveCount(1);
+    }
+
+    [Fact]
+    public async Task Crear_ConOfertaAbiertaYaVencida_LaVenceYCreaOtraEnLaMismaConversacion()
+    {
+        // Arrange
+        var primera = await OfertarComoCompradorAsync(700m);
+        _tiempo.Advance(TimeSpan.FromHours(49));
+
+        // Act
+        var segunda = await OfertarComoCompradorAsync(750m);
+
+        // Assert
+        _ofertas.Single(o => o.Id == primera.Id).Estado.Should().Be(EstadosOferta.Vencida);
+        segunda.ConversacionId.Should().Be(primera.ConversacionId);
+        segunda.Estado.Should().Be(EstadosOferta.Pendiente);
+        _mensajes.Should().Contain(m => m.Texto == TextosOfertaChat.Vencio && m.AutorId == VendedorId);
+    }
+
+    [Fact]
+    public async Task CrearEnConversacion_NoParticipante_LanzaForbidden()
+    {
+        // Arrange
+        var primera = await OfertarComoCompradorAsync();
+        ComoUsuario(OtroId);
+
+        // Act
+        var accion = () => Crear().EjecutarEnConversacionAsync(primera.ConversacionId, new MontoOfertaRequest(700m));
+
+        // Assert
+        await accion.Should().ThrowAsync<ForbiddenException>();
+    }
+
+    [Fact]
+    public async Task CrearEnConversacion_TrasRechazo_CreaNuevaNegociacion()
+    {
+        // Arrange
+        var primera = await OfertarComoCompradorAsync(600m);
+        ComoUsuario(VendedorId);
+        await Rechazar().EjecutarAsync(primera.Id);
+        ComoUsuario(CompradorId);
+
+        // Act
+        var segunda = await Crear().EjecutarEnConversacionAsync(primera.ConversacionId, new MontoOfertaRequest(800m));
+
+        // Assert
+        segunda.Id.Should().NotBe(primera.Id);
+        segunda.Rondas.Should().ContainSingle();
+        _ofertas.Should().HaveCount(2);
+    }
+
+    // ---------- Flujo completo ----------
+
+    [Fact]
+    public async Task Flujo_OfertaContraofertaYAceptacion_CreaPedidoConPrecioAcordado()
+    {
+        // Arrange
+        var inicial = await OfertarComoCompradorAsync(700m);
+
+        // Act: el vendedor contraoferta y el comprador acepta.
+        ComoUsuario(VendedorId);
+        var contra = await Contraofertar().EjecutarAsync(inicial.Id, new MontoOfertaRequest(900m));
+        ComoUsuario(CompradorId);
+        var aceptada = await Aceptar().EjecutarAsync(contra.Id);
+
+        // Assert
+        contra.Id.Should().NotBe(inicial.Id);
+        contra.Estado.Should().Be(EstadosOferta.Contraofertada);
+        contra.Rondas.Select(r => r.Monto).Should().Equal(700m, 900m);
+        _ofertas.Single(o => o.Id == inicial.Id).Estado.Should().Be(EstadosOferta.Contraofertada);
+        _ofertas.Single(o => o.Id == contra.Id).OfertaPadreId.Should().Be(inicial.Id);
+
+        aceptada.Estado.Should().Be(EstadosOferta.Aceptada);
+        aceptada.MontoActual.Should().Be(900m);
+        aceptada.VenceEn.Should().BeNull();
+        aceptada.PedidoId.Should().Be(_pedidos[contra.Id]);
+        _crearPedidoMock.Verify(c => c.EjecutarDesdeOfertaAsync(
+            CompradorId,
+            It.Is<CrearPedidoRequest>(r => r.PublicacionId == _publicacion.Id
+                && r.MetodoPago == MetodosPagoPublicacion.Transferencia
+                && r.TipoEntrega == TiposEntregaPublicacion.Encomienda),
+            new OfertaAceptada(contra.Id, 900m),
             It.IsAny<CancellationToken>()), Times.Once);
+        _mensajes.Select(m => m.Texto).Should().Equal("Ofreció L 700.00", "Contraofertó L 900.00", "Aceptó la oferta de L 900.00");
+    }
+
+    [Fact]
+    public async Task Aceptar_DosVeces_DevuelveElMismoPedidoSinCrearOtro()
+    {
+        // Arrange
+        var oferta = await OfertarComoCompradorAsync(800m);
+        ComoUsuario(VendedorId);
+        var primera = await Aceptar().EjecutarAsync(oferta.Id);
+
+        // Act
+        var segunda = await Aceptar().EjecutarAsync(oferta.Id);
+
+        // Assert
+        segunda.Estado.Should().Be(EstadosOferta.Aceptada);
+        segunda.PedidoId.Should().Be(primera.PedidoId).And.NotBeNull();
+        VerificarPedidoCreado(Times.Once());
+        _mensajes.Count(m => m.Texto.StartsWith("Aceptó")).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Aceptar_SoloEfectivo_UsaEntregaEnPersonaConPuntoPorAcordar()
+    {
+        // Arrange
+        _publicacion = Publicacion(metodos: [MetodosPagoPublicacion.Efectivo]);
+        var oferta = await OfertarComoCompradorAsync(800m);
+        ComoUsuario(VendedorId);
+
+        // Act
+        await Aceptar().EjecutarAsync(oferta.Id);
+
+        // Assert
+        _crearPedidoMock.Verify(c => c.EjecutarDesdeOfertaAsync(
+            CompradorId,
+            It.Is<CrearPedidoRequest>(r => r.MetodoPago == MetodosPagoPublicacion.Efectivo
+                && r.TipoEntrega == TiposEntregaPublicacion.EnPersona
+                && r.PuntoEncuentro == AceptarOferta.PuntoEncuentroPorAcordar),
+            It.IsAny<OfertaAceptada>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Aceptar_AutorDeLaOferta_LanzaNoEsSuTurno()
+    {
+        // Arrange
+        var oferta = await OfertarComoCompradorAsync();
+
+        // Act
+        var accion = () => Aceptar().EjecutarAsync(oferta.Id);
+
+        // Assert
+        (await accion.Should().ThrowAsync<ConflictoEstadoException>()).Which.Codigo.Should().Be(NegociacionOferta.CodigoNoEsSuTurno);
+        VerificarPedidoCreado(Times.Never());
+    }
+
+    [Fact]
+    public async Task Aceptar_NoParticipante_LanzaForbidden()
+    {
+        // Arrange
+        var oferta = await OfertarComoCompradorAsync();
+        ComoUsuario(OtroId);
+
+        // Act
+        var accion = () => Aceptar().EjecutarAsync(oferta.Id);
+
+        // Assert
+        await accion.Should().ThrowAsync<ForbiddenException>();
+    }
+
+    [Fact]
+    public async Task Aceptar_OfertaInexistente_LanzaNotFound()
+    {
+        // Arrange
+        ComoUsuario(VendedorId);
+
+        // Act
+        var accion = () => Aceptar().EjecutarAsync(Guid.NewGuid());
+
+        // Assert
+        await accion.Should().ThrowAsync<NotFoundException>();
+    }
+
+    [Fact]
+    public async Task Aceptar_Pasadas48Horas_LaMarcaVencidaYLanzaOfertaVencida()
+    {
+        // Arrange
+        var oferta = await OfertarComoCompradorAsync();
+        _tiempo.Advance(TimeSpan.FromHours(48));
+        ComoUsuario(VendedorId);
+
+        // Act
+        var accion = () => Aceptar().EjecutarAsync(oferta.Id);
+
+        // Assert
+        (await accion.Should().ThrowAsync<ConflictoEstadoException>()).Which.Codigo.Should().Be(NegociacionOferta.CodigoOfertaVencida);
+        _ofertas.Single().Estado.Should().Be(EstadosOferta.Vencida);
+        VerificarPedidoCreado(Times.Never());
+        _mensajes.Should().Contain(m => m.Texto == TextosOfertaChat.Vencio);
+    }
+
+    [Fact]
+    public async Task Aceptar_PublicacionYaReservada_LanzaPublicacionNoActivaSinCrearPedido()
+    {
+        // Arrange
+        var oferta = await OfertarComoCompradorAsync();
+        _publicacion = Publicacion(EstadosPublicacion.EnNegociacion);
+        ComoUsuario(VendedorId);
+
+        // Act
+        var accion = () => Aceptar().EjecutarAsync(oferta.Id);
+
+        // Assert
+        (await accion.Should().ThrowAsync<ConflictoEstadoException>()).Which.Codigo.Should().Be(NegociacionOferta.CodigoPublicacionNoActiva);
+        VerificarPedidoCreado(Times.Never());
+    }
+
+    // ---------- Contraofertar ----------
+
+    [Fact]
+    public async Task Contraofertar_OfertaYaContraofertada_LanzaOfertaResuelta()
+    {
+        // Arrange
+        var inicial = await OfertarComoCompradorAsync(700m);
+        ComoUsuario(VendedorId);
+        await Contraofertar().EjecutarAsync(inicial.Id, new MontoOfertaRequest(900m));
+        ComoUsuario(CompradorId);
+
+        // Act: responder a la oferta anterior, que ya fue cerrada.
+        var accion = () => Contraofertar().EjecutarAsync(inicial.Id, new MontoOfertaRequest(800m));
+
+        // Assert
+        (await accion.Should().ThrowAsync<ConflictoEstadoException>()).Which.Codigo.Should().Be(NegociacionOferta.CodigoOfertaResuelta);
+    }
+
+    [Fact]
+    public async Task Contraofertar_MontoFueraDelRango_LanzaValidationExceptionEnMonto()
+    {
+        // Arrange
+        var inicial = await OfertarComoCompradorAsync(700m);
+        ComoUsuario(VendedorId);
+
+        // Act
+        var accion = () => Contraofertar().EjecutarAsync(inicial.Id, new MontoOfertaRequest(650m));
+
+        // Assert
+        (await accion.Should().ThrowAsync<ValidationException>()).Which.Errors.Should().ContainSingle(e => e.PropertyName == "Monto");
+        _ofertas.Should().ContainSingle().Which.Estado.Should().Be(EstadosOferta.Pendiente);
+    }
+
+    [Fact]
+    public async Task Contraofertar_MontoCero_LanzaValidationException()
+    {
+        // Act
+        var accion = () => Contraofertar().EjecutarAsync(Guid.NewGuid(), new MontoOfertaRequest(0m));
+
+        // Assert
+        await accion.Should().ThrowAsync<ValidationException>();
+    }
+
+    // ---------- Rechazar ----------
+
+    [Fact]
+    public async Task Rechazar_Vendedor_QuedaRechazadaYPublicaEnChat()
+    {
+        // Arrange
+        var oferta = await OfertarComoCompradorAsync();
+        ComoUsuario(VendedorId);
+
+        // Act
+        var rechazada = await Rechazar().EjecutarAsync(oferta.Id);
+
+        // Assert
+        rechazada.Estado.Should().Be(EstadosOferta.Rechazada);
+        rechazada.VenceEn.Should().BeNull();
+        _mensajes.Should().Contain(m => m.Texto == "Rechazó la oferta" && m.AutorId == VendedorId);
+    }
+
+    [Fact]
+    public async Task Rechazar_OfertaYaRechazada_LanzaOfertaResuelta()
+    {
+        // Arrange
+        var oferta = await OfertarComoCompradorAsync();
+        ComoUsuario(VendedorId);
+        await Rechazar().EjecutarAsync(oferta.Id);
+
+        // Act
+        var accion = () => Rechazar().EjecutarAsync(oferta.Id);
+
+        // Assert
+        (await accion.Should().ThrowAsync<ConflictoEstadoException>()).Which.Codigo.Should().Be(NegociacionOferta.CodigoOfertaResuelta);
+    }
+
+    [Fact]
+    public async Task Rechazar_FallaElChat_IgualDevuelveLaOfertaRechazada()
+    {
+        // Arrange
+        var oferta = await OfertarComoCompradorAsync();
+        _chatMock.Setup(c => c.PublicarAsync(It.IsAny<MensajeOfertaChat>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("hub caído"));
+        ComoUsuario(VendedorId);
+
+        // Act
+        var rechazada = await Rechazar().EjecutarAsync(oferta.Id);
+
+        // Assert
+        rechazada.Estado.Should().Be(EstadosOferta.Rechazada);
+    }
+
+    // ---------- Consultas ----------
+
+    [Fact]
+    public async Task Obtener_NoParticipante_LanzaForbidden()
+    {
+        // Arrange
+        var oferta = await OfertarComoCompradorAsync();
+        ComoUsuario(OtroId);
+
+        // Act
+        var accion = () => new ObtenerOferta(_operador, _currentUserMock.Object).EjecutarAsync(oferta.Id);
+
+        // Assert
+        await accion.Should().ThrowAsync<ForbiddenException>();
+    }
+
+    [Fact]
+    public async Task Obtener_PorIdDeOfertaAnterior_DevuelveLaNegociacionConLaOfertaVigente()
+    {
+        // Arrange
+        var inicial = await OfertarComoCompradorAsync(700m);
+        ComoUsuario(VendedorId);
+        var contra = await Contraofertar().EjecutarAsync(inicial.Id, new MontoOfertaRequest(900m));
+
+        // Act
+        var oferta = await new ObtenerOferta(_operador, _currentUserMock.Object).EjecutarAsync(inicial.Id);
+
+        // Assert
+        oferta.Id.Should().Be(contra.Id);
+        oferta.Rondas.Should().HaveCount(2);
+    }
+
+    [Fact]
+    public async Task ListarDeConversacion_DevuelveNegociacionesDeLaMasAntiguaALaMasReciente()
+    {
+        // Arrange
+        var primera = await OfertarComoCompradorAsync(600m);
+        ComoUsuario(VendedorId);
+        await Rechazar().EjecutarAsync(primera.Id);
+        _tiempo.Advance(TimeSpan.FromMinutes(10));
+        var segunda = await OfertarComoCompradorAsync(800m);
+
+        // Act
+        var lista = await new ListarOfertasConversacion(_repositoryMock.Object, _operador, _currentUserMock.Object)
+            .EjecutarAsync(primera.ConversacionId);
+
+        // Assert
+        lista.Select(o => o.Id).Should().Equal(primera.Id, segunda.Id);
+        lista.Select(o => o.Estado).Should().Equal(EstadosOferta.Rechazada, EstadosOferta.Pendiente);
+    }
+
+    [Fact]
+    public async Task ListarDeConversacion_ConversacionInexistente_LanzaNotFound()
+    {
+        // Act
+        var accion = () => new ListarOfertasConversacion(_repositoryMock.Object, _operador, _currentUserMock.Object)
+            .EjecutarAsync(Guid.NewGuid());
+
+        // Assert
+        await accion.Should().ThrowAsync<NotFoundException>();
+    }
+
+    // ---------- Vencimiento automático ----------
+
+    [Fact]
+    public async Task Vencer_OfertasSinRespuesta_LasMarcaVencidasYPublicaANombreDeQuienDebiaResponder()
+    {
+        // Arrange
+        await OfertarComoCompradorAsync();
+        _tiempo.Advance(TimeSpan.FromHours(50));
+        _repositoryMock.Setup(r => r.ListarPendientesAntesDeAsync(Ahora.AddHours(2), VencerOfertas.MaximoPorVuelta, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => _ofertas.Where(o => o.EstaPendiente).ToList());
+        _mensajes.Clear();
+
+        // Act
+        var vencidas = await new VencerOfertas(_repositoryMock.Object, _operador, _unitOfWorkMock.Object, _tiempo).EjecutarAsync();
+
+        // Assert
+        vencidas.Should().Be(1);
+        _ofertas.Single().Estado.Should().Be(EstadosOferta.Vencida);
+        _mensajes.Should().ContainSingle(m => m.Texto == TextosOfertaChat.Vencio && m.AutorId == VendedorId);
+    }
+
+    [Fact]
+    public async Task Vencer_SinPendientes_NoGuarda()
+    {
+        // Arrange
+        _repositoryMock.Setup(r => r.ListarPendientesAntesDeAsync(It.IsAny<DateTimeOffset>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+
+        // Act
+        var vencidas = await new VencerOfertas(_repositoryMock.Object, _operador, _unitOfWorkMock.Object, _tiempo).EjecutarAsync();
+
+        // Assert
+        vencidas.Should().Be(0);
+        _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 }

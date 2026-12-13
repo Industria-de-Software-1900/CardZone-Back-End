@@ -91,7 +91,8 @@ public class ExceptionHandlingMiddleware
                 Instance = context.Request.Path
             };
             problem.Extensions["codigo"] = ex.Codigo;
-            problem.Extensions["code"] = ex.Codigo; // el front de ofertas (HU-07.2) lee "code"
+            // El front de ofertas (HU-07.2) lee "code"; se envían ambos nombres.
+            problem.Extensions["code"] = ex.Codigo;
             foreach (var (clave, valor) in ex.Datos)
                 problem.Extensions[clave] = valor;
 
