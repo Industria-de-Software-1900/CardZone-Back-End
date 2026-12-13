@@ -278,6 +278,27 @@ Todos usan el prefijo `/api/v1`. El detalle de cada request y response está en 
 | GET | `/catalogos` | Público | Catálogos del formulario de publicar |
 | GET | `/catalogos/ciudades` | Público | Ciudades |
 | GET | `/explorar` | Público | Portada: Cartas, Videojuegos y Recientes |
+| GET | `/deseos` | Autenticado | Lista de deseos, más recientes primero (`pagina`, `tamanoPagina`); `disponible` = sigue Activa |
+| PUT | `/deseos/{publicacionId}` | Autenticado | Agrega a la lista de deseos (idempotente; no la propia) |
+| DELETE | `/deseos/{publicacionId}` | Autenticado | Quita de la lista de deseos (idempotente) |
+| GET | `/alertas` | Autenticado | Alertas de búsqueda del usuario |
+| POST | `/alertas` | Autenticado | Crea alerta: `texto`, `categoria` (código), `condicion`, `ciudad`, `precioMaximo`; máximo 10 activas (422 `LIMITE_ALERTAS`) |
+| PATCH | `/alertas/{id}` | Dueño | Activa o pausa (`{ "activa": true }`) |
+| DELETE | `/alertas/{id}` | Dueño | Borra la alerta |
+| POST | `/publicaciones/{id}/verificacion` | Dueño | Pide verificar una publicación activa → `{ estado: "Pendiente" }`; 409 si ya está verificada o en curso |
+| GET | `/verificaciones/pendientes?pagina=&tamano=` | Verificador | Cola de solicitudes (pendientes y las propias en revisión) |
+| GET | `/verificaciones/{id}` | Verificador | Detalle con fotos; la solicitud queda EnRevision y asignada al verificador |
+| POST | `/verificaciones/{id}/reporte` | Verificador | `{ autentico, condicionVerificada, observaciones }`; rechazo con motivo ≥ 10 caracteres |
+| GET | `/conversaciones` | Autenticado | Mis chats: publicación, interlocutor, último mensaje y `noLeidos`; el más reciente primero |
+| POST | `/conversaciones` | Autenticado | `{ publicacionId }` → `{ id }`; 201 si se crea, 200 si ya existía; publicación activa y ajena |
+| GET | `/conversaciones/{id}` | Participante | Encabezado del chat (404 si no participa) |
+| GET | `/conversaciones/{id}/mensajes?limite=100` | Participante | Últimos mensajes, del más antiguo al más nuevo (máx. 200) |
+| POST | `/conversaciones/{id}/leer` | Participante | Marca leídos los mensajes del otro |
+| POST | `/conversaciones/{id}/mensajes/foto` | Participante | Foto (`archivo`, ≤ 5 MB) → 201 `MensajeDto` |
+| HUB | `/hubs/chat` | Autenticado | `EnviarMensaje(conversacionId, texto)` → `MensajeDto` (1–1000 caracteres; `marcadoRiesgo` si tiene palabras de `palabra_riesgo`); evento `MensajeRecibido` a ambos participantes |
+| GET | `/bloqueos` | Autenticado | Personas que bloqueé: `usuarioId`, `nombreUsuario`, `bloqueadoEn` |
+| POST | `/bloqueos` | Autenticado | `{ usuarioId }` → 204 (idempotente). Con un bloqueo en cualquier dirección no se envían mensajes ni se abren chats nuevos: 422 `USUARIO_BLOQUEADO` |
+| DELETE | `/bloqueos/{usuarioId}` | Autenticado | Quita el bloqueo → 204 (idempotente) |
 | GET | `/publicaciones/buscar` | Público | Búsqueda con texto, filtros, orden y paginación |
 | GET | `/publicaciones/{id}` | Público | Detalle de un anuncio |
 | GET | `/publicaciones/{id}/similares` | Público | Anuncios similares |
@@ -322,7 +343,7 @@ Todos usan el prefijo `/api/v1`. El detalle de cada request y response está en 
 
 **Estados del pedido (HU-05.2):** Pendiente → Pagado → Enviado o EnPuntoEntrega → Recibido → Completado; Cancelado solo desde Pendiente o Pagado. Una transición inválida responde 422 `TRANSICION_INVALIDA` y cada cambio queda en `historial_estado_pedido`. Si el comprador no confirma, el pedido se completa solo a los 7 días del envío: lo revisa una tarea en segundo plano cada `CompletarPedidos:IntervaloMinutos` (60 por defecto; `CompletarPedidos:Habilitado=false` la apaga).
 
-**Ofertas (HU-07.2):** responde solo quien no hizo la última oferta (409 `NoEsSuTurno`; quien no participa, 403). Una oferta ya respondida responde 409 `OfertaResuelta` y una que pasó 48 h sin respuesta, 409 `OfertaVencida` (los 409 traen `code`). Una tarea en segundo plano marca las vencidas cada `VencerOfertas:IntervaloMinutos` (15 por defecto; `VencerOfertas:Habilitado=false` la apaga) y cada operación las detecta por su cuenta entre vueltas. Cada cambio publica un mensaje de sistema en el chat ("Ofreció L 900.00", "Contraofertó L 1,100.00", "Aceptó la oferta de L 1,100.00", "Rechazó la oferta", "La oferta venció sin respuesta"); mientras el chat (HU-07.1) no esté integrado, `PublicadorChatOfertasLog` solo lo registra en el log.
+**Ofertas (HU-07.2):** responde solo quien no hizo la última oferta (409 `NoEsSuTurno`; quien no participa, 403). Una oferta ya respondida responde 409 `OfertaResuelta` y una que pasó 48 h sin respuesta, 409 `OfertaVencida` (los 409 traen `code`). Una tarea en segundo plano marca las vencidas cada `VencerOfertas:IntervaloMinutos` (15 por defecto; `VencerOfertas:Habilitado=false` la apaga) y cada operación las detecta por su cuenta entre vueltas. Cada cambio publica un mensaje de sistema en el chat ("Ofreció L 900.00", "Contraofertó L 1,100.00", "Aceptó la oferta de L 1,100.00", "Rechazó la oferta", "La oferta venció sin respuesta"): se guarda en `mensaje` y se emite por `/hubs/chat` con su `ofertaId` (en el historial `ofertaId` sale null, porque `mensaje` no tiene esa columna).
 
 **Administración (HU-15.1):** todo `/admin` exige rol Administrador o Super_Administrador (política `SoloAdmin`; 403 al resto). Las consultas se paginan con `pagina` (desde 1) y `tamanoPagina` (1 a 100, 20 por defecto); `desde` es inclusive y `hasta` exclusive. Cada POST, PUT, PATCH o DELETE de administrador lleva `[Auditar]` y queda en `accion_admin` (admin, IP, antes y después) en la misma transacción que el cambio: si la acción falla, no se audita, y si la auditoría falla, el cambio se revierte.
 

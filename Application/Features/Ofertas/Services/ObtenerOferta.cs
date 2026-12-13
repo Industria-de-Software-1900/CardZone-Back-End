@@ -21,7 +21,7 @@ public class ObtenerOferta : IObtenerOferta
     {
         var usuarioId = _currentUser.ObtenerUsuarioIdObligatorio();
         var (negociacion, publicacion) = await _operador.CargarPorOfertaAsync(ofertaId, bloquear: false, cancellationToken);
-        if (!negociacion.Conversacion.Participa(usuarioId))
+        if (!negociacion.Conversacion.EsParticipante(usuarioId))
             throw new ForbiddenException("No participas en esta oferta.");
 
         return (await _operador.ADtosAsync([negociacion], publicacion, cancellationToken))[0];

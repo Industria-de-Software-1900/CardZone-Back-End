@@ -23,6 +23,7 @@ public static class CatalogoNotificaciones
         new(TiposNotificacion.PedidoCompletado, "Pedidos completados", false),
         new(TiposNotificacion.DisputaAbierta, "Disputas abiertas en tus pedidos", false),
         new(TiposNotificacion.AlertaBusqueda, "Alertas de búsqueda", false),
+        new(TiposNotificacion.VerificacionResuelta, "Resultados de la verificación de tus artículos", false),
         new(TiposNotificacion.ComprobanteEnviado, "Comprobantes de pago por revisar", true),
         new(TiposNotificacion.PagoConfirmado, "Pagos confirmados", true),
         new(TiposNotificacion.PagoRechazado, "Comprobantes rechazados", true),

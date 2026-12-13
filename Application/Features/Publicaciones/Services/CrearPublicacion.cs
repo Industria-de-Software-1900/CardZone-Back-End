@@ -4,6 +4,7 @@ using Application.Features.Publicaciones.DTOs;
 using Application.Features.Publicaciones.Interfaces;
 using Core.Constants;
 using Core.Entities;
+using Core.Events;
 using Core.Exceptions;
 using Core.Rules;
 using FluentValidation;
@@ -21,6 +22,7 @@ public class CrearPublicacion : ICrearPublicacion
     private readonly IUnitOfWork _unitOfWork;
     private readonly ICurrentUserService _currentUser;
     private readonly TimeProvider _timeProvider;
+    private readonly IPublicadorEventos _eventos;
 
     public CrearPublicacion(
         IValidator<CrearPublicacionRequest> validator,
@@ -31,8 +33,10 @@ public class CrearPublicacion : ICrearPublicacion
         IAsignadorRolesUsuario asignadorRoles,
         IUnitOfWork unitOfWork,
         ICurrentUserService currentUser,
-        TimeProvider timeProvider)
+        TimeProvider timeProvider,
+        IPublicadorEventos eventos)
     {
+        _eventos = eventos;
         _validator = validator;
         _catalogos = catalogos;
         _writeRepository = writeRepository;
@@ -72,6 +76,10 @@ public class CrearPublicacion : ICrearPublicacion
             _writeRepository.Agregar(publicacion);
             await _unitOfWork.SaveChangesAsync(ct);
         }, cancellationToken);
+
+        // HU-03.4: tras confirmar la transacción, avisa a las alertas de búsqueda que coincidan.
+        await _eventos.PublicarAsync(
+            new PublicacionActivada(publicacion.Id, vendedorId, publicacion.Titulo, publicacion.CreadoEn), cancellationToken);
 
         return new CrearPublicacionResponse(publicacion.Id);
     }

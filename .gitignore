@@ -508,3 +508,6 @@ CLAUDE.md
 CLAUDE.md.bak
 CLAUDE.local.md
 .claude/    
+
+# Fotos subidas con almacenamiento Local (desarrollo)
+API/wwwroot/uploads/

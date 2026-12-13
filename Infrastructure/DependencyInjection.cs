@@ -3,7 +3,9 @@ using Application.Features.Pedidos.Interfaces;
 using Infrastructure.Auditoria;
 using Application.Common.Interfaces;
 using Application.Common.Options;
+using Application.Features.Alertas.Interfaces;
 using Application.Features.Busqueda.Interfaces;
+using Application.Features.Deseos.Interfaces;
 using Application.Features.Catalogos.Interfaces;
 using Application.Features.Explorar.Interfaces;
 using Application.Features.Notificaciones.Interfaces;
@@ -17,11 +19,13 @@ using Infrastructure.Notifications.TiempoReal;
 using Application.Features.Publicaciones.Interfaces;
 using Application.Features.Usuarios.Interfaces;
 using Application.Features.Verificacion.Interfaces;
+using Application.Features.Verificaciones.Interfaces;
+using Application.Features.Mensajes.Interfaces;
+using Application.Features.Bloqueos.Interfaces;
 using Application.Features.Vendedor.Interfaces;
 using Application.Features.Resenas.Interfaces;
 using CardZone.Infrastructure.Identity;
 using CardZone.Infrastructure.Persistence;
-using CardZone.Infrastructure.Services;
 using Infrastructure.Caching;
 using Infrastructure.Identity;
 using Infrastructure.Imagenes;
@@ -101,7 +105,6 @@ public static class DependencyInjection
             .ValidateOnStart();
 
         services.AddScoped<IIdentityService, IdentityService>();
-        services.AddScoped<IVerificationService, EmailVerificationService>();
         services.AddScoped<IJwtGenerator, GeneradorJwt>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<IServicioCorreo, SmtpServicioCorreo>();
@@ -128,7 +131,6 @@ public static class DependencyInjection
         services.AddScoped<IHistorialPedidosReadRepository, HistorialPedidosReadRepository>();
         services.AddScoped<IOfertaRepository, OfertaRepository>();
         // HU-07.2: provisional hasta que el chat (HU-07.1) esté en main.
-        services.AddScoped<IPublicadorChatOfertas, PublicadorChatOfertasLog>();
 
         // HU-15.1: consultas de administración, detalle de auditoría por solicitud y destacados.
         services.AddScoped<IContextoAuditoriaAdmin, ContextoAuditoriaAdmin>();
@@ -168,6 +170,30 @@ public static class DependencyInjection
         services.AddSignalR();
         services.AddScoped<IEnviadorNotificacion, EnviadorNotificacionTiempoReal>();
         services.AddScoped<IEnviadorNotificacion, EnviadorNotificacionCorreo>();
+
+        // HU-03.4: lista de deseos y alertas de búsqueda.
+        services.AddScoped<IListaDeseosRepository, ListaDeseosRepository>();
+        services.AddScoped<IListaDeseosReadRepository, ListaDeseosReadRepository>();
+        services.AddScoped<IAlertaBusquedaRepository, AlertaBusquedaRepository>();
+
+        // HU-04.2: verificación de artículos.
+        services.AddScoped<ISolicitudVerificacionRepository, SolicitudVerificacionRepository>();
+        services.AddScoped<IReporteVerificacionRepository, ReporteVerificacionRepository>();
+        services.AddScoped<IVerificacionesReadRepository, VerificacionesReadRepository>();
+
+        // HU-07.1: chat (ChatHub se mapea en Program.cs).
+        services.AddScoped<IConversacionRepository, ConversacionRepository>();
+        services.AddScoped<IMensajeRepository, MensajeRepository>();
+        services.AddScoped<IConversacionesReadRepository, ConversacionesReadRepository>();
+        services.AddScoped<IDifusorMensajesChat, DifusorMensajesChatSignalR>();
+
+        // HU-07.3: bloqueos y palabras de riesgo (cacheadas 10 min).
+        services.AddScoped<IBloqueoRepository, BloqueoRepository>();
+        services.AddScoped<IBloqueosReadRepository, BloqueosReadRepository>();
+        services.AddScoped<IPalabrasRiesgoProvider, PalabrasRiesgoProvider>();
+        services.Decorar<IPalabrasRiesgoProvider, PalabrasRiesgoProviderCacheado>();
+
+        services.AddScoped<IAlertasCoincidentesReadRepository, AlertasCoincidentesReadRepository>();
 
         // HU-14.2: dispositivos y canal Push (Firebase Cloud Messaging; Simulador por defecto).
         services.AddScoped<IDispositivoRepository, DispositivoRepository>();

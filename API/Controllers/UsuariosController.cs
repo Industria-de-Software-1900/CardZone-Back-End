@@ -1,5 +1,6 @@
 using Application.Features.Usuarios.DTOs;
 using Application.Features.Usuarios.Interfaces;
+using CardZone.API.Filters;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Swashbuckle.AspNetCore.Filters;
@@ -11,6 +12,9 @@ namespace API.Controllers;
 [Route("api/v1/usuarios")]
 public class UsuariosController : ControllerBase
 {
+    // La foto puede pesar hasta 5 MB; el margen cubre los encabezados multipart para que el validador dé el error.
+    private const long LimiteSolicitudFotoBytes = 6 * 1024 * 1024;
+
     /// <summary>
     /// Obtiene el perfil público y los anuncios activos de un usuario (sin datos privados).
     /// </summary>
@@ -67,10 +71,12 @@ public class UsuariosController : ControllerBase
     [HttpPost("me/foto")]
     [Authorize]
     [Consumes("multipart/form-data")]
-    [RequestSizeLimit(5 * 1024 * 1024)]
+    [RequestSizeLimit(LimiteSolicitudFotoBytes)]
+    [LeerFormularioAntesDelBinding] // Sin esto Kestrel devuelve 400 genérico en vez de 413 al pasar el límite.
     [ProducesResponseType(typeof(ActualizarFotoPerfilResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status413PayloadTooLarge)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
     public async Task<ActionResult<ActualizarFotoPerfilResponse>> ActualizarMiFoto(
         IFormFile? archivo,

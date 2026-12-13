@@ -21,4 +21,6 @@ public static class TiposNotificacion
     public const string PedidoCompletado = "PedidoCompletado";
     public const string DisputaAbierta = "DisputaAbierta";
     public const string AlertaBusqueda = "AlertaBusqueda";
+    /// <summary>HU-04.2: resultado de la verificación de un artículo.</summary>
+    public const string VerificacionResuelta = "VerificacionResuelta";
 }

@@ -25,11 +25,18 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
     public DbSet<Transaccion> Transacciones => Set<Transaccion>();
     public DbSet<HistorialEstadoPedido> HistorialEstadosPedido => Set<HistorialEstadoPedido>();
     public DbSet<Notificacion> Notificaciones => Set<Notificacion>();
+    public DbSet<ListaDeseo> Deseos => Set<ListaDeseo>();
+    public DbSet<AlertaBusqueda> AlertasBusqueda => Set<AlertaBusqueda>();
+    public DbSet<SolicitudVerificacion> SolicitudesVerificacion => Set<SolicitudVerificacion>();
+    public DbSet<ReporteVerificacion> ReportesVerificacion => Set<ReporteVerificacion>();
     public DbSet<DispositivoUsuario> Dispositivos => Set<DispositivoUsuario>();
     public DbSet<PreferenciaNotificacion> PreferenciasNotificacion => Set<PreferenciaNotificacion>();
     public DbSet<Destacado> Destacados => Set<Destacado>();
     public DbSet<PaqueteDestacado> PaquetesDestacado => Set<PaqueteDestacado>();
     public DbSet<Conversacion> Conversaciones => Set<Conversacion>();
+    public DbSet<Mensaje> Mensajes => Set<Mensaje>();
+    public DbSet<Bloqueo> Bloqueos => Set<Bloqueo>();
+    public DbSet<PalabraRiesgo> PalabrasRiesgo => Set<PalabraRiesgo>();
     public DbSet<Oferta> Ofertas => Set<Oferta>();
 
     public async Task ExecuteInTransactionAsync(

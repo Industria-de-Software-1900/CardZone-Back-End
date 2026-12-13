@@ -24,7 +24,7 @@ public class ListarOfertasConversacion : IListarOfertasConversacion
         var usuarioId = _currentUser.ObtenerUsuarioIdObligatorio();
         var conversacion = await _repository.ObtenerConversacionAsync(conversacionId, cancellationToken)
             ?? throw new NotFoundException("La conversación no existe.");
-        if (!conversacion.Participa(usuarioId))
+        if (!conversacion.EsParticipante(usuarioId))
             throw new ForbiddenException("No participas en esta conversación.");
 
         var publicacion = await _repository.ObtenerPublicacionAsync(conversacion.PublicacionId, cancellationToken)

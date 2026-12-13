@@ -44,6 +44,8 @@ builder.Services.AddAuthorization(options =>
     });
     options.AddPolicy(PoliticasAutorizacion.SoloAdmin, policy =>
         policy.RequireRole(RolesUsuario.Administrador, RolesUsuario.SuperAdministrador));
+    options.AddPolicy(PoliticasAutorizacion.Verificador, policy =>
+        policy.RequireRole(RolesUsuario.Verificador));
 });
 var app = builder.Build();
 
@@ -69,4 +71,5 @@ if (app.Environment.IsDevelopment())
 
 app.MapControllers();
 app.MapHub<NotificacionesHub>(NotificacionesHub.Ruta);
+app.MapHub<ChatHub>(ChatHub.Ruta);
 app.Run();

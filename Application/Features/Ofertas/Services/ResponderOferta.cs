@@ -55,7 +55,7 @@ public abstract class ResponderOferta
             publicacion = pub;
             resultado = negociacion;
 
-            if (!negociacion.Conversacion.Participa(usuarioId))
+            if (!negociacion.Conversacion.EsParticipante(usuarioId))
                 throw new ForbiddenException("Solo el comprador y el vendedor pueden responder esta oferta.");
 
             if (YaAplicada(negociacion, ofertaId))

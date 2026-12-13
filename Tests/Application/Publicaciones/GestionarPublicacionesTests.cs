@@ -6,6 +6,7 @@ using Application.Features.Publicaciones.Validators;
 using Core.Constants;
 using Core.Entities;
 using Core.Enums;
+using Core.Events;
 using Core.Exceptions;
 using FluentAssertions;
 using FluentValidation;
@@ -29,6 +30,7 @@ public class GestionarPublicacionesTests
     private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
     private readonly Mock<ICurrentUserService> _currentUserMock = new();
     private readonly FakeTimeProvider _tiempo = new(Ahora);
+    private readonly Mock<IPublicadorEventos> _eventosMock = new();
     private readonly ObtenedorPublicacionPropia _obtenedor;
     private readonly EditarPublicacion _editar;
     private readonly PausarPublicacion _pausar;
@@ -49,7 +51,7 @@ public class GestionarPublicacionesTests
         _editar = new EditarPublicacion(validator, _obtenedor, _pedidoRepoMock.Object, _writeRepoMock.Object,
             _unitOfWorkMock.Object, _tiempo);
         _pausar = new PausarPublicacion(_obtenedor, _unitOfWorkMock.Object, _tiempo);
-        _reactivar = new ReactivarPublicacion(_obtenedor, _cupoRepoMock.Object, _unitOfWorkMock.Object, _tiempo);
+        _reactivar = new ReactivarPublicacion(_obtenedor, _cupoRepoMock.Object, _unitOfWorkMock.Object, _tiempo, _eventosMock.Object);
         _eliminar = new EliminarPublicacion(_obtenedor, _pedidoRepoMock.Object, _unitOfWorkMock.Object, _tiempo);
     }
 
@@ -204,6 +206,9 @@ public class GestionarPublicacionesTests
 
         publicacion.Estado.Should().Be(EstadosPublicacion.Activa);
         _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+        _eventosMock.Verify(e => e.PublicarAsync(
+            new PublicacionActivada(PublicacionId, DuenoId, publicacion.Titulo, Ahora),
+            It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -220,6 +225,7 @@ public class GestionarPublicacionesTests
             .Which.Codigo.Should().Be("LIMITE_PLAN");
         publicacion.Estado.Should().Be(EstadosPublicacion.Pausada);
         VerificarNoGuardo();
+        _eventosMock.Verify(e => e.PublicarAsync(It.IsAny<PublicacionActivada>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     // Eliminar

@@ -42,7 +42,7 @@ public class ObtenerMiCuentaTests
         var cuenta = await _useCase.EjecutarAsync();
 
         cuenta.Should().Be(new MiCuentaResponse(
-            UsuarioId, "coleccionista", "coleccionista@cardzone.hn", "Gratis", 1, 1));
+            UsuarioId, "coleccionista", "coleccionista@cardzone.hn", null, "Gratis", 1, 1));
     }
 
     [Fact]
@@ -67,5 +67,19 @@ public class ObtenerMiCuentaTests
         var accion = () => _useCase.EjecutarAsync();
 
         await accion.Should().ThrowAsync<UnauthorizedException>();
+    }
+
+    [Fact]
+    public async Task EjecutarAsync_ConFotoDePerfil_DevuelveSuUrl()
+    {
+        const string fotoUrl = "https://pub-cardzone.r2.dev/perfiles/foto.webp";
+        _identityMock
+            .Setup(i => i.ObtenerPorIdAsync(UsuarioId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new UsuarioAutenticadoDto(UsuarioId, "coleccionista", "coleccionista@cardzone.hn", ["Comprador"], fotoUrl));
+        ConCupo(PlanUsuario.Gratis, activas: 0);
+
+        var cuenta = await _useCase.EjecutarAsync();
+
+        cuenta.FotoUrl.Should().Be(fotoUrl);
     }
 }

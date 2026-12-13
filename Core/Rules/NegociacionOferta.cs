@@ -64,7 +64,7 @@ public sealed class NegociacionOferta
     /// </summary>
     public void ValidarRespuesta(Guid usuarioId)
     {
-        if (!Conversacion.Participa(usuarioId))
+        if (!Conversacion.EsParticipante(usuarioId))
             throw new ForbiddenException("Solo el comprador y el vendedor pueden responder esta oferta.");
 
         if (Actual.Estado == EstadosOferta.Vencida)

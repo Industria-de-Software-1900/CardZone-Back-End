@@ -5,5 +5,13 @@ public static class EnlacesNotificacion
 {
     public const string PrefijoPedido = "/pedidos/";
 
+    public const string PrefijoPublicacion = "/publicaciones/";
+
     public static string Pedido(Guid pedidoId) => PrefijoPedido + pedidoId;
+
+    public static string Publicacion(Guid publicacionId) => PrefijoPublicacion + publicacionId;
+
+    public const string PrefijoConversacion = "/conversaciones/";
+
+    public static string Conversacion(Guid conversacionId) => PrefijoConversacion + conversacionId;
 }

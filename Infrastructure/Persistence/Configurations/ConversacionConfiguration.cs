@@ -1,10 +1,11 @@
 using Core.Entities;
+using Infrastructure.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Infrastructure.Persistence.Configurations;
 
-/// <summary>Tabla conversacion. ultimo_mensaje_en lo maneja el chat (HU-07.1).</summary>
+/// <summary>Tabla conversacion ([DB] HU-07.1).</summary>
 public class ConversacionConfiguration : IEntityTypeConfiguration<Conversacion>
 {
     public void Configure(EntityTypeBuilder<Conversacion> builder)
@@ -21,8 +22,26 @@ public class ConversacionConfiguration : IEntityTypeConfiguration<Conversacion>
             .HasForeignKey(c => c.PublicacionId)
             .OnDelete(DeleteBehavior.Restrict);
 
+        builder.HasOne<ApplicationUser>()
+            .WithMany()
+            .HasForeignKey(c => c.CompradorId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne<ApplicationUser>()
+            .WithMany()
+            .HasForeignKey(c => c.VendedorId)
+            .OnDelete(DeleteBehavior.Restrict);
+
         builder.HasIndex(c => new { c.PublicacionId, c.CompradorId })
             .IsUnique()
             .HasDatabaseName("uq_conversacion_publicacion_comprador");
+
+        builder.HasIndex(c => new { c.CompradorId, c.UltimoMensajeEn })
+            .IsDescending(false, true)
+            .HasDatabaseName("ix_conversacion_comprador");
+
+        builder.HasIndex(c => new { c.VendedorId, c.UltimoMensajeEn })
+            .IsDescending(false, true)
+            .HasDatabaseName("ix_conversacion_vendedor");
     }
 }

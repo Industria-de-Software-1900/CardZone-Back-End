@@ -58,7 +58,7 @@ public class CrearOferta : ICrearOferta
 
         var conversacion = await _repository.ObtenerConversacionAsync(conversacionId, cancellationToken)
             ?? throw new NotFoundException("La conversación no existe.");
-        if (!conversacion.Participa(usuarioId))
+        if (!conversacion.EsParticipante(usuarioId))
             throw new ForbiddenException("No participas en esta conversación.");
 
         var publicacion = await ObtenerPublicacionAsync(conversacion.PublicacionId, cancellationToken);

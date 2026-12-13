@@ -26,13 +26,23 @@ using Application.Features.Publicaciones.Interfaces;
 using Application.Features.Publicaciones.Services;
 using Application.Features.Vendedor.Interfaces;
 using Application.Features.Vendedor.Services;
+using Application.Features.Alertas.Interfaces;
+using Application.Features.Alertas.Services;
+using Application.Features.Verificaciones.Interfaces;
+using Application.Features.Mensajes.Interfaces;
+using Application.Features.Mensajes.Services;
+using Application.Features.Bloqueos.Interfaces;
+using Application.Features.Bloqueos.Services;
+using Application.Features.Ofertas.Interfaces;
+using Application.Features.Ofertas.Services;
+using Application.Features.Verificaciones.Services;
+using Application.Features.Deseos.Interfaces;
+using Application.Features.Deseos.Services;
 using Application.Features.Dispositivos.Interfaces;
 using Application.Features.Dispositivos.Services;
 using Application.Features.Notificaciones.Interfaces;
 using Application.Features.Notificaciones.Services;
 using Application.Features.Pagos.Interfaces;
-using Application.Features.Ofertas.Interfaces;
-using Application.Features.Ofertas.Services;
 using Application.Features.Pedidos.Interfaces;
 using Application.Features.Pedidos.Services;
 using Application.Common.Interfaces;
@@ -65,6 +75,7 @@ public static class DependencyInjection
         services.AddSingleton<IHasherCodigoVerificacion, HasherCodigoVerificacion>();
         services.AddScoped<IEstrategiaEnvioVerificacion, EstrategiaEnvioCorreo>();
         services.AddScoped<IEstrategiaEnvioVerificacion, EstrategiaEnvioTelefono>();
+        services.AddScoped<IVerificationService, EnviarCodigoRegistro>();
         services.AddScoped<IVerificarContacto, VerificarContacto>();
         services.AddScoped<IObtenerCatalogosPublicacion, ObtenerCatalogosPublicacion>();
         services.AddScoped<ICrearPublicacion, CrearPublicacion>();
@@ -110,6 +121,7 @@ public static class DependencyInjection
         services.AddScoped<IRechazarOferta, RechazarOferta>();
         services.AddScoped<IContraofertar, Contraofertar>();
         services.AddScoped<IVencerOfertas, VencerOfertas>();
+        services.AddScoped<IPublicadorChatOfertas, PublicadorChatOfertas>(); // mensajes de sistema en el chat (HU-07.1)
 
         // HU-15.1: consultas de administración y confirmación de destacados.
         services.AddScoped<IListarUsuariosAdmin, ListarUsuariosAdmin>();
@@ -141,6 +153,41 @@ public static class DependencyInjection
         services.AddScoped<IManejadorEvento<PagoConfirmado>, NotificarPagoConfirmado>();
         services.AddScoped<IManejadorEvento<PagoRechazado>, NotificarPagoRechazado>();
         services.AddScoped<IManejadorEvento<ContrasenaRestablecida>, NotificarContrasenaRestablecida>();
+
+        // HU-03.4: lista de deseos y alertas de búsqueda.
+        services.AddScoped<IListarDeseos, ListarDeseos>();
+        services.AddScoped<IAgregarDeseo, AgregarDeseo>();
+        services.AddScoped<IQuitarDeseo, QuitarDeseo>();
+        services.AddScoped<IListarAlertas, ListarAlertas>();
+        services.AddScoped<ICrearAlerta, CrearAlerta>();
+        services.AddScoped<ICambiarEstadoAlerta, CambiarEstadoAlerta>();
+        services.AddScoped<IEliminarAlerta, EliminarAlerta>();
+        services.AddScoped<IManejadorEvento<PublicacionActivada>, NotificarAlertasBusqueda>();
+
+        // HU-04.2: verificación de artículos.
+        services.AddScoped<ISolicitarVerificacion, SolicitarVerificacion>();
+        services.AddScoped<IListarVerificacionesPendientes, ListarVerificacionesPendientes>();
+        services.AddScoped<IObtenerDetalleVerificacion, ObtenerDetalleVerificacion>();
+        services.AddScoped<IRegistrarReporteVerificacion, RegistrarReporteVerificacion>();
+        services.AddScoped<IManejadorEvento<VerificacionResuelta>, NotificarVerificacionResuelta>();
+
+        // HU-07.1: chat (el hub y la difusión en vivo están en AddInfrastructure()).
+        services.AddScoped<IListarConversaciones, ListarConversaciones>();
+        services.AddScoped<IObtenerConversacion, ObtenerConversacion>();
+        services.AddScoped<IAbrirConversacion, AbrirConversacion>();
+        services.AddScoped<IListarMensajes, ListarMensajes>();
+        services.AddScoped<IMarcarConversacionLeida, MarcarConversacionLeida>();
+        services.AddScoped<IRegistradorMensajes, RegistradorMensajes>();
+        services.AddScoped<IEnviarMensajeTexto, EnviarMensajeTexto>();
+        services.AddScoped<IEnviarMensajeFoto, EnviarMensajeFoto>();
+        services.AddScoped<IManejadorEvento<MensajeEnviado>, NotificarMensajeNuevo>();
+
+        // HU-07.3: bloqueos (las palabras de riesgo se leen en AddInfrastructure()).
+        services.AddScoped<IVerificadorBloqueo, VerificadorBloqueo>();
+        services.AddScoped<IListarBloqueos, ListarBloqueos>();
+        services.AddScoped<IBloquearUsuario, BloquearUsuario>();
+        services.AddScoped<IDesbloquearUsuario, DesbloquearUsuario>();
+
 
         // HU-14.2: dispositivos (el push es un canal más: EnviadorNotificacionPush en AddInfrastructure()).
         services.AddScoped<IGestionarDispositivos, GestionarDispositivos>();

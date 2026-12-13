@@ -125,7 +125,8 @@ public class IdentityService : IIdentityService
             usuario.Id,
             usuario.NombreUsuario,
             usuario.Email!,
-            roles.ToList()
+            roles.ToList(),
+            usuario.FotoUrl
         );
     }
 
@@ -147,7 +148,8 @@ public class IdentityService : IIdentityService
             usuario.Id,
             usuario.NombreUsuario,
             usuario.Email!,
-            roles.ToList()
+            roles.ToList(),
+            usuario.FotoUrl
         );
     }
 
