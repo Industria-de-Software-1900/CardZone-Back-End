@@ -1,4 +1,5 @@
 using Application.Features.Administracion.Interfaces;
+using Application.Features.Pedidos.Interfaces;
 using Infrastructure.Auditoria;
 using Application.Common.Interfaces;
 using Application.Common.Options;
@@ -118,6 +119,9 @@ public static class DependencyInjection
         // HU-15.5: precios configurables con caché de 10 min y auditoría HU-15.1.
         services.AddScoped<IConfiguracionPrecioRepository, ConfiguracionPrecioRepository>();
         services.AddScoped<IRegistroAuditoriaAdmin, RegistroAuditoriaAdmin>();
+
+        // HU-05.1: pedidos.
+        services.AddScoped<IPedidoWriteRepository, PedidoWriteRepository>();
 
         // HU-15.1: consultas de administración, detalle de auditoría por solicitud y destacados.
         services.AddScoped<IContextoAuditoriaAdmin, ContextoAuditoriaAdmin>();

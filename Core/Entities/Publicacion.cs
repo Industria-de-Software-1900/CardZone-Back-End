@@ -35,6 +35,39 @@ public class Publicacion
 
     public bool EstaEliminada() => EliminadoEn is not null;
 
+    public const string CodigoNoDisponible = "PUBLICACION_NO_DISPONIBLE";
+    public const string CodigoSoloIntercambio = "SOLO_INTERCAMBIO";
+    public const string CodigoMetodoNoAceptado = "METODO_PAGO_NO_ACEPTADO";
+    public const string CodigoEntregaNoAceptada = "ENTREGA_NO_ACEPTADA";
+
+    /// <summary>
+    /// HU-05.1: Activa → EnNegociacion al crear un pedido. Sale de la búsqueda y nadie más puede comprarla.
+    /// </summary>
+    public void ReservarParaCompra(Guid compradorId, string metodoPago, string tipoEntrega, DateTimeOffset ahora)
+    {
+        if (PerteneceA(compradorId))
+            throw new DomainException("No puedes comprar tu propio anuncio.");
+
+        if (EstaEliminada() || Estado != EstadosPublicacion.Activa)
+        {
+            throw new ConflictoEstadoException(
+                CodigoNoDisponible,
+                "Este anuncio ya no está disponible; puede que otra persona lo haya comprado.");
+        }
+
+        if (Modalidad == ModalidadesPublicacion.Trade || Precio is null)
+            throw new ReglaNegocioException(CodigoSoloIntercambio, "Este anuncio es solo para intercambio; no se puede comprar.");
+
+        if (!MetodosPago.Contains(metodoPago))
+            throw new ReglaNegocioException(CodigoMetodoNoAceptado, $"El vendedor no acepta el pago por {metodoPago}.");
+
+        if (!TipoEntrega.Contains(tipoEntrega))
+            throw new ReglaNegocioException(CodigoEntregaNoAceptada, $"El vendedor no ofrece la entrega {tipoEntrega}.");
+
+        Estado = EstadosPublicacion.EnNegociacion;
+        ActualizadoEn = ahora;
+    }
+
     /// <summary>
     /// Activa → Pausada.
     /// </summary>
