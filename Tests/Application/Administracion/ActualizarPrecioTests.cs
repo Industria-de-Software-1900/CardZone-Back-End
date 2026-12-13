@@ -20,7 +20,7 @@ public class ActualizarPrecioTests
     private static readonly Guid AdminId = Guid.Parse("a0000000-0000-0000-0000-000000000001");
 
     private readonly Mock<IConfiguracionPrecioRepository> _repositoryMock = new();
-    private readonly Mock<IRegistroAuditoriaAdmin> _auditoriaMock = new();
+    private readonly Mock<IContextoAuditoriaAdmin> _auditoriaMock = new();
     private readonly Mock<IInvalidadorCachePrecios> _invalidadorMock = new();
     private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
     private readonly Mock<ICurrentUserService> _currentUserMock = new();
@@ -41,7 +41,7 @@ public class ActualizarPrecioTests
             .Setup(r => r.Agregar(It.IsAny<ConfiguracionPrecio>()))
             .Callback<ConfiguracionPrecio>(p => { _agregado = p; _secuencia.Add("agregar"); });
         _auditoriaMock
-            .Setup(a => a.Registrar(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<object?>(), It.IsAny<object?>()))
+            .Setup(a => a.Detallar(It.IsAny<string>(), It.IsAny<object?>(), It.IsAny<object?>()))
             .Callback(() => _secuencia.Add("auditar"));
         _unitOfWorkMock
             .Setup(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()))
@@ -164,12 +164,12 @@ public class ActualizarPrecioTests
     // ---------- CA5: auditoría ----------
 
     [Fact]
-    public async Task EjecutarAsync_AlGuardar_AuditaAntesYDespuesEnElMismoGuardado()
+    public async Task EjecutarAsync_AlGuardar_DetallaAntesYDespuesParaLaAuditoria()
     {
         object? antes = null, despues = null;
         _auditoriaMock
-            .Setup(a => a.Registrar(ActualizarPrecio.AccionAuditoria, "configuracion_precio", Clave, It.IsAny<object?>(), It.IsAny<object?>()))
-            .Callback<string, string, string, object?, object?>((_, _, _, a, d) => { antes = a; despues = d; _secuencia.Add("auditar"); });
+            .Setup(a => a.Detallar(Clave, It.IsAny<object?>(), It.IsAny<object?>()))
+            .Callback<string, object?, object?>((_, a, d) => { antes = a; despues = d; _secuencia.Add("auditar"); });
 
         await _useCase.EjecutarAsync(Clave, new ActualizarPrecioRequest(75m, null));
 

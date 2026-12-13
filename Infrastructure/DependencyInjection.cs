@@ -118,6 +118,15 @@ public static class DependencyInjection
         // HU-15.5: precios configurables con caché de 10 min y auditoría HU-15.1.
         services.AddScoped<IConfiguracionPrecioRepository, ConfiguracionPrecioRepository>();
         services.AddScoped<IRegistroAuditoriaAdmin, RegistroAuditoriaAdmin>();
+
+        // HU-15.1: consultas de administración, detalle de auditoría por solicitud y destacados.
+        services.AddScoped<IContextoAuditoriaAdmin, ContextoAuditoriaAdmin>();
+        services.AddScoped<IUsuariosAdminReadRepository, UsuariosAdminReadRepository>();
+        services.AddScoped<IPublicacionesAdminReadRepository, PublicacionesAdminReadRepository>();
+        services.AddScoped<IPedidosAdminReadRepository, PedidosAdminReadRepository>();
+        services.AddScoped<ITransaccionesAdminReadRepository, TransaccionesAdminReadRepository>();
+        services.AddScoped<IAuditoriaAdminReadRepository, AuditoriaAdminReadRepository>();
+        services.AddScoped<IDestacadoWriteRepository, DestacadoWriteRepository>();
         services.AddSingleton<IInvalidadorCachePrecios, InvalidadorCachePrecios>();
         // Requiere que AddApplication() haya registrado IProveedorPrecios antes.
         services.Decorar<IProveedorPrecios, ProveedorPreciosCacheado>();

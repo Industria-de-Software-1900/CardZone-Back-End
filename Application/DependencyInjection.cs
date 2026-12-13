@@ -82,6 +82,14 @@ public static class DependencyInjection
         services.AddScoped<IProveedorPrecios, ProveedorPrecios>();
         services.AddScoped<IListarPrecios, ListarPrecios>();
         services.AddScoped<IActualizarPrecio, ActualizarPrecio>();
+
+        // HU-15.1: consultas de administración y confirmación de destacados.
+        services.AddScoped<IListarUsuariosAdmin, ListarUsuariosAdmin>();
+        services.AddScoped<IListarPublicacionesAdmin, ListarPublicacionesAdmin>();
+        services.AddScoped<IListarPedidosAdmin, ListarPedidosAdmin>();
+        services.AddScoped<IListarTransaccionesAdmin, ListarTransaccionesAdmin>();
+        services.AddScoped<IListarAuditoriaAdmin, ListarAuditoriaAdmin>();
+        services.AddScoped<IConfirmarTransaccionDestacado, ConfirmarTransaccionDestacado>();
         services.AddScoped<IObtenerResumenVendedor, ObtenerResumenVendedor>();
 
         // HU-10.1: pago por comprobante. Cambiar a pasarela = registrar otra implementación de IPagoService.

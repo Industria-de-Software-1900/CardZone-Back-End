@@ -10,4 +10,12 @@ public static class EstadosTransaccion
     public const string Reembolsada = "Reembolsada";
 
     public const string ConceptoPedido = "Pedido";
+    public const string ConceptoDestacado = "Destacado";
+    public const string ConceptoSuscripcion = "Suscripcion";
+    public const string ConceptoReembolso = "Reembolso";
+
+    public static readonly IReadOnlyList<string> Todos = [Pendiente, ComprobanteEnviado, Confirmada, Rechazada, Reembolsada];
+
+    public static readonly IReadOnlyList<string> Conceptos =
+        [ConceptoPedido, ConceptoDestacado, ConceptoSuscripcion, ConceptoReembolso];
 }

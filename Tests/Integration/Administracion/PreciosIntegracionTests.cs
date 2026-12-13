@@ -84,9 +84,10 @@ public class PreciosIntegracionTests : IClassFixture<PreciosIntegracionTests.Dat
 
         await using (var dbContext = _fixture.CrearDbContext())
         {
+            var contexto = new ContextoAuditoriaAdmin();
             var useCase = new ActualizarPrecio(
                 new ConfiguracionPrecioRepository(dbContext),
-                new RegistroAuditoriaAdmin(dbContext, currentUser.Object, tiempo),
+                contexto,
                 Mock.Of<IInvalidadorCachePrecios>(),
                 dbContext,
                 currentUser.Object,
@@ -94,6 +95,12 @@ public class PreciosIntegracionTests : IClassFixture<PreciosIntegracionTests.Dat
                 tiempo);
 
             await useCase.EjecutarAsync("destacado.15d", new ActualizarPrecioRequest(120.50m, null));
+
+            // Lo que hace FiltroAuditoriaAdmin al terminar la acción.
+            new RegistroAuditoriaAdmin(dbContext, currentUser.Object, tiempo).Registrar(
+                ActualizarPrecio.AccionAuditoria, ActualizarPrecio.EntidadAuditoria,
+                contexto.Detalle!.EntidadId!, contexto.Detalle.Antes, contexto.Detalle.Despues);
+            await dbContext.SaveChangesAsync();
         }
 
         await using var verificacion = _fixture.CrearDbContext();
