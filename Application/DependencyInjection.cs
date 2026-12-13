@@ -96,6 +96,9 @@ public static class DependencyInjection
         services.AddScoped<ICancelarPedido, CancelarPedido>();
         services.AddScoped<ICompletarPedidosSinConfirmar, CompletarPedidosSinConfirmar>();
 
+        // HU-05.3: compras y ventas del usuario.
+        services.AddScoped<IListarPedidos, ListarPedidos>();
+
         // HU-15.1: consultas de administración y confirmación de destacados.
         services.AddScoped<IListarUsuariosAdmin, ListarUsuariosAdmin>();
         services.AddScoped<IListarPublicacionesAdmin, ListarPublicacionesAdmin>();
